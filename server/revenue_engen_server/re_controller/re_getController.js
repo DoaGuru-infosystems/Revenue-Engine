@@ -2373,7 +2373,7 @@ exports.getInvoiceClientDetailsById = async (req, res) => {
     if ((!invoice.duration_start_date || !invoice.duration_end_date) && invoice.proposal_id) {
       try {
         const prop = await query(
-          "SELECT billing_start_date, billing_end_date FROM re_proposal WHERE id = ?",
+          "SELECT billing_start_date, billing_end_date FROM re_proposals WHERE id = ?",
           [invoice.proposal_id]
         );
         if (prop.length > 0) {
