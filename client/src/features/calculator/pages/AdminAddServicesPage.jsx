@@ -59,11 +59,16 @@ export default function AdminAddServicesPage() {
   const [isSavingServiceCategory, setIsSavingServiceCategory] = useState(false);
   const [isCatDropdownOpen, setIsCatDropdownOpen] = useState(false);
   const catDropdownRef = useRef(null);
+  const [isMasterDropdownOpen, setIsMasterDropdownOpen] = useState(false);
+  const masterDropdownRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (catDropdownRef.current && !catDropdownRef.current.contains(event.target)) {
         setIsCatDropdownOpen(false);
+      }
+      if (masterDropdownRef.current && !masterDropdownRef.current.contains(event.target)) {
+        setIsMasterDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -237,6 +242,15 @@ export default function AdminAddServicesPage() {
   };
 
   const handleSaveMasterAddon = async () => {
+    if (!editingMasterId && existingMatchingMaster) {
+      Swal.fire({
+        icon: "info",
+        title: "Already Exists",
+        text: `"${existingMatchingMaster.additional_service_name}" pehle se Master Catalog me created hai. Dropdown se select karein ya Assign tab me use karein.`,
+      });
+      return;
+    }
+
     if (!masterName.trim() || masterAmount === "") {
       Swal.fire({
         icon: "warning",
@@ -462,6 +476,29 @@ export default function AdminAddServicesPage() {
       c.category_name.toLowerCase().includes(categoryName.trim().toLowerCase())
     );
   }, [categories, categoryName]);
+
+  const existingMatchingMaster = useMemo(() => {
+    const query = masterName.trim().toLowerCase();
+    if (!query || masterAmount === "" || !masterAddons.length) return null;
+    const targetAmount = parseFloat(masterAmount);
+    if (Number.isNaN(targetAmount)) return null;
+    return (
+      masterAddons.find(
+        (m) =>
+          m.additional_service_name.trim().toLowerCase() === query &&
+          Number(m.amount) === targetAmount &&
+          String(m.id) !== String(editingMasterId || "")
+      ) || null
+    );
+  }, [masterAddons, masterName, masterAmount, editingMasterId]);
+
+  const filteredMasterAddons = useMemo(() => {
+    const query = masterName.trim().toLowerCase();
+    if (!query) return masterAddons;
+    return masterAddons.filter((m) =>
+      m.additional_service_name.toLowerCase().includes(query)
+    );
+  }, [masterAddons, masterName]);
 
   const fetchEditingTypesForCategory = async (serviceId, categoryId) => {
     try {
@@ -1115,17 +1152,123 @@ export default function AdminAddServicesPage() {
 
             {addonTab === "masters" ? (
               <div className="space-y-4">
-                <div>
+                <div className="relative" ref={masterDropdownRef}>
                   <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Additional Service Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={masterName}
-                    onChange={(e) => setMasterName(e.target.value)}
-                    placeholder="e.g. Social Media Growth & Content Management"
-                    className={inputClassName}
+                    onChange={(e) => {
+                      setMasterName(e.target.value);
+                      if (masterAddons.length > 0) setIsMasterDropdownOpen(true);
+                    }}
+                    onFocus={() => {
+                      if (masterAddons.length > 0) setIsMasterDropdownOpen(true);
+                    }}
+                    onClick={() => {
+                      if (masterAddons.length > 0) setIsMasterDropdownOpen(true);
+                    }}
+                    placeholder="Search existing or type new additional service..."
+                    className={`${inputClassName} ${
+                      existingMatchingMaster && !editingMasterId
+                        ? "border-amber-500/80 ring-1 ring-amber-500/30"
+                        : ""
+                    } pr-32`}
                   />
+                  <div className="absolute right-2 top-8 flex items-center gap-1.5">
+                    {existingMatchingMaster && !editingMasterId && (
+                      <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                        Already Exists
+                      </span>
+                    )}
+                    {masterAddons.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsMasterDropdownOpen((prev) => !prev);
+                        }}
+                        className="rounded p-1 text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-white transition"
+                        title="Toggle existing additional services"
+                      >
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-200 ${
+                            isMasterDropdownOpen ? "rotate-180 text-amber-500" : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
+
+                  {isMasterDropdownOpen && masterAddons.length > 0 && (
+                    <div className="absolute left-0 top-full z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-slate-900 shadow-2xl backdrop-blur-md">
+                      <div className="border-b border-gray-100 dark:border-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-gray-600 dark:text-slate-400 flex items-center justify-between bg-gray-50 dark:bg-slate-950/60">
+                        <span>Existing Master Addons ({filteredMasterAddons.length})</span>
+                        <span className="text-[10px] text-gray-400 dark:text-slate-500">Click to select</span>
+                      </div>
+                      {filteredMasterAddons.length > 0 ? (
+                        filteredMasterAddons.map((m) => {
+                          const isExact =
+                            m.additional_service_name.trim().toLowerCase() ===
+                              masterName.trim().toLowerCase() &&
+                            masterAmount !== "" &&
+                            Number(m.amount) === (parseFloat(masterAmount) || 0);
+                          return (
+                            <div
+                              key={m.id}
+                              onClick={() => {
+                                setEditingMasterId(m.id);
+                                setMasterName(m.additional_service_name);
+                                setMasterAmount(String(m.amount));
+                                setSelectedMasterId(String(m.id));
+                                setIsMasterDropdownOpen(false);
+                              }}
+                              className={`flex cursor-pointer items-center justify-between px-3 py-2.5 text-sm transition hover:bg-amber-50 dark:hover:bg-amber-500/20 ${
+                                isExact
+                                  ? "bg-amber-500/15 font-bold text-amber-800 dark:text-amber-300"
+                                  : "text-gray-800 dark:text-slate-200"
+                              }`}
+                            >
+                              <div className="min-w-0 pr-2">
+                                <span className="truncate block">{m.additional_service_name}</span>
+                                <span className="text-[10px] text-gray-500 dark:text-slate-400">
+                                  Click to edit or switch to Assign
+                                </span>
+                              </div>
+                              <span className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                                ₹{parseFloat(m.amount).toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="px-3 py-2.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                          No match found — "{masterName.trim()}" will be created as a new Additional Service.
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {existingMatchingMaster && !editingMasterId && (
+                    <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-400 font-medium flex items-center justify-between gap-2">
+                      <span>
+                        "{existingMatchingMaster.additional_service_name}" (₹
+                        {parseFloat(existingMatchingMaster.amount).toLocaleString("en-IN")}) same name & amount ke saath pehle se created hai.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedMasterId(String(existingMatchingMaster.id));
+                          setAddonTab("assign");
+                          setIsMasterDropdownOpen(false);
+                        }}
+                        className="shrink-0 underline font-semibold hover:text-amber-900 dark:hover:text-amber-200"
+                      >
+                        Use in Assign →
+                      </button>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -1145,7 +1288,7 @@ export default function AdminAddServicesPage() {
                   <button
                     type="button"
                     onClick={handleSaveMasterAddon}
-                    disabled={isSavingMaster}
+                    disabled={isSavingMaster || (!editingMasterId && Boolean(existingMatchingMaster))}
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-amber-500/20"
                   >
                     <Plus className="h-4 w-4" />
@@ -1153,6 +1296,8 @@ export default function AdminAddServicesPage() {
                       ? "Saving..."
                       : editingMasterId
                       ? "Update Master Addon (Syncs Everywhere)"
+                      : existingMatchingMaster
+                      ? "Already Created (Select from List to Edit or Assign)"
                       : "Create Master Additional Service"}
                   </button>
                   {editingMasterId && (

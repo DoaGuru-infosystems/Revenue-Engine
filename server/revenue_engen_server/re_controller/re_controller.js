@@ -4489,8 +4489,8 @@ exports.createMasterAdditionalService = async (req, res) => {
   const finalAmount = parseFloat(amount) || 0;
 
   db.query(
-    "SELECT id FROM re_additional_service_master WHERE LOWER(TRIM(additional_service_name)) = LOWER(?) LIMIT 1",
-    [trimmedName],
+    "SELECT id FROM re_additional_service_master WHERE LOWER(TRIM(additional_service_name)) = LOWER(?) AND amount = ? LIMIT 1",
+    [trimmedName, finalAmount],
     (dupErr, dupRows) => {
       if (dupErr) {
         return res
@@ -4500,7 +4500,7 @@ exports.createMasterAdditionalService = async (req, res) => {
       if (dupRows && dupRows.length > 0) {
         return res.status(409).json({
           status: "Failure",
-          message: "An additional service with this name already exists",
+          message: "An additional service with this name and amount already exists",
         });
       }
 
@@ -4551,7 +4551,7 @@ exports.updateMasterAdditionalService = async (req, res) => {
         if (err.code === "ER_DUP_ENTRY") {
           return res.status(409).json({
             status: "Failure",
-            message: "Another additional service with this name already exists",
+            message: "Another additional service with this name and amount already exists",
           });
         }
         return res
@@ -4705,10 +4705,10 @@ exports.addAdditionalService = async (req, res) => {
     const trimmedName = String(additional_service_name).trim();
     const finalAmount = parseFloat(amount) || 0;
 
-    // Find or create master record so every assignment has a master_id
+    // Find or create master record (matched by name + amount) so every assignment has a master_id
     db.query(
-      "SELECT id, additional_service_name, amount FROM re_additional_service_master WHERE LOWER(TRIM(additional_service_name)) = LOWER(?) LIMIT 1",
-      [trimmedName],
+      "SELECT id, additional_service_name, amount FROM re_additional_service_master WHERE LOWER(TRIM(additional_service_name)) = LOWER(?) AND amount = ? LIMIT 1",
+      [trimmedName, finalAmount],
       (findErr, findRows) => {
         if (findErr) {
           return res.status(500).json({ status: "Failure", message: "Database error" });
