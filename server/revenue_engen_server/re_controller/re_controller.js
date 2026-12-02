@@ -1265,32 +1265,32 @@ exports.saveClientWithPlan = async (req, res) => {
           (txn_id, client_id, note_name, created_at) 
           VALUES ?`;
 
-        const noteClientValues = planNotes.map((p) => [
-          txn_id,
-          client_id,
-          p.note_name,
-          createdAt,
-        ]);
+      const noteClientValues = planNotes.map((p) => [
+        txn_id,
+        client_id,
+        p.note_name,
+        createdAt,
+      ]);
 
-        db.query(noteClientQuery, [noteClientValues], (err) => {
-          if (err) {
-            return res.status(500).json({
-              status: "Failure",
-              message:
-                "Error saving notes and if notes are not exist please create",
-              error: err,
-            });
-          }
-
-          // ? Final response (only once)
-          res.status(201).json({
-            status: "Success",
-            message: "Client, Plans, and Notes saved successfully",
-            client_id,
-            txn_id,
+      db.query(noteClientQuery, [noteClientValues], (err) => {
+        if (err) {
+          return res.status(500).json({
+            status: "Failure",
+            message:
+              "Error saving notes and if notes are not exist please create",
+            error: err,
           });
+        }
+
+        // ? Final response (only once)
+        res.status(201).json({
+          status: "Success",
+          message: "Client, Plans, and Notes saved successfully",
+          client_id,
+          txn_id,
         });
       });
+    });
   } catch (error) {
     res.status(500).json({
       status: "Failure",
@@ -1378,94 +1378,94 @@ exports.savePlanClientNotes = (req, res) => {
 
   // Step 2: Insert Notes (re_plan_client_notes)
   const insertNotes = (callback) => {
-      if (planNotes && planNotes.length > 0) {
-        const noteClientQuery = `
+    if (planNotes && planNotes.length > 0) {
+      const noteClientQuery = `
           INSERT INTO re_plan_client_notes 
           (txn_id, client_id, note_name, created_at) 
           VALUES ?
         `;
 
-        const noteClientValues = planNotes.map((n) => [
+      const noteClientValues = planNotes.map((n) => [
+        txn_id,
+        client_id,
+        n.note_name,
+        createdAt,
+      ]);
+
+      db.query(noteClientQuery, [noteClientValues], (err) => {
+        if (err) {
+          console.error("Error saving notes:", err);
+          return res.status(500).json({
+            status: "Failure",
+            message: "Error saving notes",
+            error: err,
+          });
+        }
+        callback();
+      });
+    } else {
+      callback();
+    }
+  };
+
+  // Step 3: Check if re_invoice exists
+  const checkInvoice = "SELECT id FROM re_invoice WHERE txn_id = ?";
+  db.query(checkInvoice, [txn_id], (err2, invoiceResult) => {
+    if (err2) {
+      console.error("Invoice Check Error:", err2);
+      return res.status(500).json({ status: "Failure", message: "DB error" });
+    }
+
+    insertNotes(() => {
+      if (invoiceResult.length > 0) {
+        // Step 4: Save re_invoice plans if re_invoice exists
+        const planValues = plans.map((p) => [
           txn_id,
           client_id,
-          n.note_name,
+          p.service_name || p.service || "",
+          p.category_name || p.category || "",
+          p.editing_type_name || p.editing_type || "",
+          Number(p.editing_type_amount || p.unit_price || 0),
+          Number(p.quantity || 1),
+          p.include_content_posting ? 1 : 0,
+          p.include_thumbnail_creation ? 1 : 0,
+          Number(p.total_amount || p.total_price || 0),
+          p.employee || null,
+          p.plan_name && p.plan_name.trim() !== "" ? p.plan_name : "Customise",
           createdAt,
         ]);
 
-        db.query(noteClientQuery, [noteClientValues], (err) => {
-          if (err) {
-            console.error("Error saving notes:", err);
-            return res.status(500).json({
-              status: "Failure",
-              message: "Error saving notes",
-              error: err,
-            });
-          }
-          callback();
-        });
-      } else {
-        callback();
-      }
-    };
-
-    // Step 3: Check if re_invoice exists
-    const checkInvoice = "SELECT id FROM re_invoice WHERE txn_id = ?";
-    db.query(checkInvoice, [txn_id], (err2, invoiceResult) => {
-      if (err2) {
-        console.error("Invoice Check Error:", err2);
-        return res.status(500).json({ status: "Failure", message: "DB error" });
-      }
-
-      insertNotes(() => {
-        if (invoiceResult.length > 0) {
-          // Step 4: Save re_invoice plans if re_invoice exists
-          const planValues = plans.map((p) => [
-            txn_id,
-            client_id,
-            p.service_name || p.service || "",
-            p.category_name || p.category || "",
-            p.editing_type_name || p.editing_type || "",
-            Number(p.editing_type_amount || p.unit_price || 0),
-            Number(p.quantity || 1),
-            p.include_content_posting ? 1 : 0,
-            p.include_thumbnail_creation ? 1 : 0,
-            Number(p.total_amount || p.total_price || 0),
-            p.employee || null,
-            p.plan_name && p.plan_name.trim() !== "" ? p.plan_name : "Customise",
-            createdAt,
-          ]);
-
-          const planInvoiceQuery = `
+        const planInvoiceQuery = `
             INSERT INTO re_invoice_graphic 
             (txn_id, client_id, service_name, category_name, editing_type_name, editing_type_amount, quantity, include_content_posting, include_thumbnail_creation, total_amount, employee, plan_name, created_at) 
             VALUES ?
           `;
 
-          db.query(planInvoiceQuery, [planValues], (err3) => {
-            if (err3) {
-              console.error("Error saving plan invoice:", err3);
-              return res.status(500).json({
-                status: "Failure",
-                message: "Plans saved but invoice insert failed",
-                error: err3,
-              });
-            }
-
-            return res.status(200).json({
-              status: "Success",
-              message: "Plans & Notes saved successfully with re_invoice",
+        db.query(planInvoiceQuery, [planValues], (err3) => {
+          if (err3) {
+            console.error("Error saving plan invoice:", err3);
+            return res.status(500).json({
+              status: "Failure",
+              message: "Plans saved but invoice insert failed",
+              error: err3,
             });
-          });
-        } else {
-          // Only quotation saved
+          }
+
           return res.status(200).json({
             status: "Success",
-            message:
-              "Plans & Notes saved successfully (re_invoice not created yet)",
+            message: "Plans & Notes saved successfully with re_invoice",
           });
-        }
-      });
+        });
+      } else {
+        // Only quotation saved
+        return res.status(200).json({
+          status: "Success",
+          message:
+            "Plans & Notes saved successfully (re_invoice not created yet)",
+        });
+      }
     });
+  });
 };
 
 exports.saveClientIdwiseNotes = (req, res) => {
