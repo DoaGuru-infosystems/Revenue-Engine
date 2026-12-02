@@ -157,6 +157,7 @@ const GenerateProformaModal = ({
       const amount = Number(ad.amount || ad.unit_price || 0);
       const quantity = Number(ad.quantity) || defaultQty;
       return {
+        master_id: ad.master_id ?? null,
         name: ad.name || ad.additional_service_name || "Additional Service",
         amount,
         quantity,

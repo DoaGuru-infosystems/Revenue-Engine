@@ -1605,6 +1605,7 @@ const dispatch = useDispatch();
                                 ...prev,
                                 {
                                   id: addon.id,
+                                  master_id: addon.master_id ?? null,
                                   name: addonName,
                                   additional_service_name: addonName,
                                   amount: Number(addon.amount) || 0,

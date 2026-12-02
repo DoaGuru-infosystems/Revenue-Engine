@@ -1,4 +1,10 @@
 import React from "react";
+import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
+import {
+  consolidateMasterAddons,
+  extractEntriesFromGraphicData,
+  hasMasterAddonId,
+} from "../../../utils/additionalServicesConsolidation";
 
 export default function InvoiceServicesTable({
   graphicData = [],
@@ -183,11 +189,13 @@ export default function InvoiceServicesTable({
                   );
                 })}
 
-                {/* Separate new rows for Additional Services */}
+                {/* Separate new rows for legacy Additional Services (without master_id) */}
                 {visibleEditingTypes.flatMap((edit, eidx) => {
                   const qty = Number(edit.quantity || 1);
                   const addons = Array.isArray(edit.additional_services) ? edit.additional_services : [];
-                  return addons.map((addon, aIdx) => {
+                  return addons
+                    .filter((addon) => !hasMasterAddonId(addon))
+                    .map((addon, aIdx) => {
                     const addonAmt = Number(addon.amount || addon.unit_price || 0);
                     const addonQty = Number(addon.quantity) || qty;
                     const addonTotal = addonAmt * addonQty;
@@ -234,6 +242,17 @@ export default function InvoiceServicesTable({
           </tr>
         </tfoot>
       </table>
+
+      <div className="mt-3">
+        <ConsolidatedAdditionalServicesTable
+          consolidatedAddons={consolidateMasterAddons(
+            extractEntriesFromGraphicData(graphicData)
+          )}
+          showPricing={true}
+          formatPrice={formatAmountNoDecimals}
+          headerClassName="bg-[#E8EDFF] text-gray-900"
+        />
+      </div>
     </section>
   );
 }

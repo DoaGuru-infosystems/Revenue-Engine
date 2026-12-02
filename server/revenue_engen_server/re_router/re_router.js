@@ -58,6 +58,10 @@ const {
   getAllAdditionalServices,
   updateAdditionalService,
   deleteAdditionalService,
+  getMasterAdditionalServices,
+  createMasterAdditionalService,
+  updateMasterAdditionalService,
+  deleteMasterAdditionalService,
 } = require("../re_controller/re_controller");
 const {
   getAddServices,
@@ -396,6 +400,10 @@ router.get("/getClientsByEmployee/:employee", getClientsByEmployee);
 router.post("/addServices", addServices);
 router.post("/addCategories", addCategories);
 router.post("/addEditingTypes", addEditingTypes);
+router.get("/additional-service-masters", getMasterAdditionalServices);
+router.post("/additional-service-masters", createMasterAdditionalService);
+router.put("/additional-service-masters/:id", updateMasterAdditionalService);
+router.delete("/additional-service-masters/:id", deleteMasterAdditionalService);
 router.post("/addAdditionalService", addAdditionalService);
 router.get("/additionalServices/:service_id", getAdditionalServicesByService);
 router.get("/getAllAdditionalServices", getAllAdditionalServices);

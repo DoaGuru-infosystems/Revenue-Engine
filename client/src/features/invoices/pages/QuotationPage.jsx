@@ -6,6 +6,11 @@ import img2 from "../../../assets/Dg 2copy.png";
 // Layer 1/Shared
 import DocumentHeaderBanner from "../../../shared/document/DocumentHeaderBanner";
 import DocumentBankDetails from "../../../shared/document/DocumentBankDetails";
+import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
+import {
+  consolidateMasterAddons,
+  hasMasterAddonId,
+} from "../../../utils/additionalServicesConsolidation";
 import InvoicePrintWrapper from "../../../shared/invoice/InvoicePrintWrapper";
 import InvoiceDiscountModal from "../../../shared/invoice/InvoiceDiscountModal";
 import InvoiceAdjustmentModal from "../../../shared/invoice/InvoiceAdjustmentModal";
@@ -314,7 +319,9 @@ export default function QuotationPage() {
                                       <td className="border px-2 py-1">{categoryDisplay}</td>
                                       <td className="border px-2 py-1 text-right">{line.quantity}</td>
                                     </tr>
-                                    {addons.map((addon, aIdx) => {
+                                    {addons
+                                      .filter((addon) => !hasMasterAddonId(addon))
+                                      .map((addon, aIdx) => {
                                       const addonName = addon.name || addon.additional_service_name || "Additional Service";
                                       const parentName = line.service_name || "Service";
                                       const addonQty = Number(addon.quantity) || line.quantity || 1;
@@ -332,6 +339,22 @@ export default function QuotationPage() {
                             </tbody>
                           </table>
                         </section>
+
+                        {/* 1.5 Consolidated Master Additional Services Table */}
+                        <ConsolidatedAdditionalServicesTable
+                          consolidatedAddons={consolidateMasterAddons(
+                            quotationLines.map((line) => ({
+                              serviceName: line.service_name,
+                              categoryName:
+                                line.category_name && line.category_name !== "—"
+                                  ? line.category_name
+                                  : "",
+                              quantity: line.quantity || 1,
+                              additional_services: line.additional_services,
+                            }))
+                          )}
+                          showPricing={false}
+                        />
 
                         {/* 2. Complimentary Services Table (if any) */}
                         {complimentaryData && complimentaryData.length > 0 && (

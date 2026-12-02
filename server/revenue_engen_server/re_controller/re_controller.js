@@ -4446,12 +4446,34 @@ exports.registerAdminWithOtp = async (req, res) => {
   }
 };
 
-exports.addAdditionalService = async (req, res) => {
-  const { service_id, additional_service_name, amount } = req.body;
+exports.getMasterAdditionalServices = async (req, res) => {
+  const query = `
+    SELECT
+      m.id,
+      m.additional_service_name,
+      m.amount,
+      m.created_at,
+      COUNT(a.id) AS assignment_count
+    FROM re_additional_service_master m
+    LEFT JOIN re_additional_services a ON a.master_id = m.id
+    GROUP BY m.id, m.additional_service_name, m.amount, m.created_at
+    ORDER BY m.id DESC
+  `;
+  db.query(query, (err, results) => {
+    if (err) {
+      return res
+        .status(500)
+        .json({ status: "Failure", message: "Database error" });
+    }
+    res.status(200).json({ status: "Success", data: results });
+  });
+};
+
+exports.createMasterAdditionalService = async (req, res) => {
+  const { additional_service_name, amount } = req.body;
   const createdAt = moment().tz("Asia/Kolkata").format("YYYY-MM-DD HH:mm:ss");
 
   if (
-    !service_id ||
     !additional_service_name ||
     amount === undefined ||
     amount === null ||
@@ -4459,39 +4481,253 @@ exports.addAdditionalService = async (req, res) => {
   ) {
     return res.status(400).json({
       status: "Failure",
-      message: "Service, Additional Service Name, and Amount are required",
+      message: "Additional Service Name and Amount are required",
     });
   }
 
+  const trimmedName = String(additional_service_name).trim();
+  const finalAmount = parseFloat(amount) || 0;
+
+  db.query(
+    "SELECT id FROM re_additional_service_master WHERE LOWER(TRIM(additional_service_name)) = LOWER(?) LIMIT 1",
+    [trimmedName],
+    (dupErr, dupRows) => {
+      if (dupErr) {
+        return res
+          .status(500)
+          .json({ status: "Failure", message: "Database error" });
+      }
+      if (dupRows && dupRows.length > 0) {
+        return res.status(409).json({
+          status: "Failure",
+          message: "An additional service with this name already exists",
+        });
+      }
+
+      db.query(
+        "INSERT INTO re_additional_service_master (additional_service_name, amount, created_at) VALUES (?, ?, ?)",
+        [trimmedName, finalAmount, createdAt],
+        (err, result) => {
+          if (err) {
+            return res
+              .status(500)
+              .json({ status: "Failure", message: "Database error", error: err.message });
+          }
+          res.status(201).json({
+            status: "Success",
+            message: "Master additional service created successfully",
+            data: {
+              id: result.insertId,
+              additional_service_name: trimmedName,
+              amount: finalAmount,
+              assignment_count: 0,
+              created_at: createdAt,
+            },
+          });
+        }
+      );
+    }
+  );
+};
+
+exports.updateMasterAdditionalService = async (req, res) => {
+  const { id } = req.params;
+  const { additional_service_name, amount } = req.body;
+
+  if (!additional_service_name || amount === undefined || amount === null || amount === "") {
+    return res
+      .status(400)
+      .json({ status: "Failure", message: "Name and Amount are required" });
+  }
+
+  const trimmedName = String(additional_service_name).trim();
+  const finalAmount = parseFloat(amount) || 0;
+
+  db.query(
+    "UPDATE re_additional_service_master SET additional_service_name = ?, amount = ? WHERE id = ?",
+    [trimmedName, finalAmount, id],
+    (err, result) => {
+      if (err) {
+        if (err.code === "ER_DUP_ENTRY") {
+          return res.status(409).json({
+            status: "Failure",
+            message: "Another additional service with this name already exists",
+          });
+        }
+        return res
+          .status(500)
+          .json({ status: "Failure", message: "Database error" });
+      }
+      if (!result || result.affectedRows === 0) {
+        return res
+          .status(404)
+          .json({ status: "Failure", message: "Master additional service not found" });
+      }
+
+      // Sync name and amount across all assigned service/category links
+      db.query(
+        "UPDATE re_additional_services SET additional_service_name = ?, amount = ? WHERE master_id = ?",
+        [trimmedName, finalAmount, id],
+        (syncErr) => {
+          if (syncErr) {
+            return res
+              .status(500)
+              .json({ status: "Failure", message: "Failed to sync assigned services" });
+          }
+          res.status(200).json({
+            status: "Success",
+            message: "Master additional service updated and synced across all assignments",
+          });
+        }
+      );
+    }
+  );
+};
+
+exports.deleteMasterAdditionalService = async (req, res) => {
+  const { id } = req.params;
+  // ON DELETE CASCADE on fk_additional_services_master removes all assigned rows automatically
+  db.query(
+    "DELETE FROM re_additional_service_master WHERE id = ?",
+    [id],
+    (err, result) => {
+      if (err) {
+        return res
+          .status(500)
+          .json({ status: "Failure", message: "Database error" });
+      }
+      if (!result || result.affectedRows === 0) {
+        return res
+          .status(404)
+          .json({ status: "Failure", message: "Master additional service not found" });
+      }
+      res.status(200).json({
+        status: "Success",
+        message: "Master additional service and all its assignments deleted successfully",
+      });
+    }
+  );
+};
+
+exports.addAdditionalService = async (req, res) => {
+  const { service_id, master_id, additional_service_name, amount } = req.body;
+  const createdAt = moment().tz("Asia/Kolkata").format("YYYY-MM-DD HH:mm:ss");
+  const catId = req.body.category_id ? parseInt(req.body.category_id) : null;
+  const catName = req.body.category_name ? String(req.body.category_name).trim() : null;
+
+  if (!service_id) {
+    return res.status(400).json({
+      status: "Failure",
+      message: "Service is required",
+    });
+  }
+
+  const insertAssignment = (resolvedMasterId, resolvedName, resolvedAmount) => {
+    const dupSql = catId
+      ? "SELECT id FROM re_additional_services WHERE master_id = ? AND service_id = ? AND category_id = ? LIMIT 1"
+      : "SELECT id FROM re_additional_services WHERE master_id = ? AND service_id = ? AND category_id IS NULL LIMIT 1";
+    const dupParams = catId ? [resolvedMasterId, service_id, catId] : [resolvedMasterId, service_id];
+
+    db.query(dupSql, dupParams, (dupErr, dupRows) => {
+      if (dupErr) {
+        return res.status(500).json({ status: "Failure", message: "Database error" });
+      }
+      if (dupRows && dupRows.length > 0) {
+        return res.status(409).json({
+          status: "Failure",
+          message: "This additional service is already assigned to the selected service & category",
+        });
+      }
+
+      db.query(
+        "INSERT INTO re_additional_services (master_id, service_id, category_id, category_name, additional_service_name, amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [resolvedMasterId, service_id, catId, catName, resolvedName, resolvedAmount, createdAt],
+        (err, result) => {
+          if (err) {
+            console.error("Database error in addAdditionalService:", err);
+            return res
+              .status(500)
+              .json({ status: "Failure", message: "Database error", error: err.message });
+          }
+
+          res.status(201).json({
+            status: "Success",
+            message: "Additional service assigned successfully",
+            data: {
+              id: result.insertId,
+              master_id: resolvedMasterId,
+              service_id,
+              category_id: catId,
+              category_name: catName,
+              additional_service_name: resolvedName,
+              amount: resolvedAmount,
+            },
+          });
+        }
+      );
+    });
+  };
+
   try {
+    if (master_id) {
+      db.query(
+        "SELECT id, additional_service_name, amount FROM re_additional_service_master WHERE id = ? LIMIT 1",
+        [master_id],
+        (mErr, mRows) => {
+          if (mErr) {
+            return res.status(500).json({ status: "Failure", message: "Database error" });
+          }
+          if (!mRows || mRows.length === 0) {
+            return res.status(404).json({
+              status: "Failure",
+              message: "Master additional service not found",
+            });
+          }
+          const m = mRows[0];
+          insertAssignment(m.id, m.additional_service_name, parseFloat(m.amount) || 0);
+        }
+      );
+      return;
+    }
+
+    if (
+      !additional_service_name ||
+      amount === undefined ||
+      amount === null ||
+      amount === ""
+    ) {
+      return res.status(400).json({
+        status: "Failure",
+        message: "Select a Master Additional Service, or provide Name and Amount",
+      });
+    }
+
     const trimmedName = String(additional_service_name).trim();
     const finalAmount = parseFloat(amount) || 0;
-    const catId = req.body.category_id ? parseInt(req.body.category_id) : null;
-    const catName = req.body.category_name ? String(req.body.category_name).trim() : null;
 
+    // Find or create master record so every assignment has a master_id
     db.query(
-      "INSERT INTO re_additional_services (service_id, category_id, category_name, additional_service_name, amount, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      [service_id, catId, catName, trimmedName, finalAmount, createdAt],
-      (err, result) => {
-        if (err) {
-          console.error("Database error in addAdditionalService:", err);
-          return res
-            .status(500)
-            .json({ status: "Failure", message: "Database error", error: err.message });
+      "SELECT id, additional_service_name, amount FROM re_additional_service_master WHERE LOWER(TRIM(additional_service_name)) = LOWER(?) LIMIT 1",
+      [trimmedName],
+      (findErr, findRows) => {
+        if (findErr) {
+          return res.status(500).json({ status: "Failure", message: "Database error" });
         }
-
-        res.status(201).json({
-          status: "Success",
-          message: "Additional service added successfully",
-          data: {
-            id: result.insertId,
-            service_id,
-            category_id: catId,
-            category_name: catName,
-            additional_service_name: trimmedName,
-            amount: finalAmount,
-          },
-        });
+        if (findRows && findRows.length > 0) {
+          const existing = findRows[0];
+          insertAssignment(existing.id, existing.additional_service_name, parseFloat(existing.amount) || 0);
+        } else {
+          db.query(
+            "INSERT INTO re_additional_service_master (additional_service_name, amount, created_at) VALUES (?, ?, ?)",
+            [trimmedName, finalAmount, createdAt],
+            (cErr, cRes) => {
+              if (cErr) {
+                return res.status(500).json({ status: "Failure", message: "Database error" });
+              }
+              insertAssignment(cRes.insertId, trimmedName, finalAmount);
+            }
+          );
+        }
       }
     );
   } catch (error) {
@@ -4503,7 +4739,7 @@ exports.getAdditionalServicesByService = async (req, res) => {
   const { service_id } = req.params;
   const { category_id } = req.query;
 
-  let sql = "SELECT id, service_id, category_id, category_name, additional_service_name, amount, created_at FROM re_additional_services WHERE service_id = ?";
+  let sql = "SELECT id, master_id, service_id, category_id, category_name, additional_service_name, amount, created_at FROM re_additional_services WHERE service_id = ?";
   const params = [service_id];
 
   if (category_id) {
@@ -4526,6 +4762,7 @@ exports.getAllAdditionalServices = async (req, res) => {
   const query = `
     SELECT 
       a.id, 
+      a.master_id,
       a.service_id, 
       s.service_name, 
       a.category_id, 
@@ -4557,21 +4794,74 @@ exports.updateAdditionalService = async (req, res) => {
       .json({ status: "Failure", message: "Name and Amount are required" });
   }
 
-  const catId = category_id ? parseInt(category_id) : null;
-  const catName = category_name ? String(category_name).trim() : null;
+  const trimmedName = String(additional_service_name).trim();
+  const finalAmount = parseFloat(amount) || 0;
+  const hasCategoryUpdate = category_id !== undefined || category_name !== undefined;
 
   db.query(
-    "UPDATE re_additional_services SET additional_service_name = ?, amount = ?, category_id = ?, category_name = ? WHERE id = ?",
-    [String(additional_service_name).trim(), parseFloat(amount) || 0, catId, catName, id],
-    (err, result) => {
-      if (err) {
-        return res
-          .status(500)
-          .json({ status: "Failure", message: "Database error" });
+    "SELECT id, master_id FROM re_additional_services WHERE id = ? LIMIT 1",
+    [id],
+    (findErr, findRows) => {
+      if (findErr) {
+        return res.status(500).json({ status: "Failure", message: "Database error" });
       }
-      res.status(200).json({
-        status: "Success",
-        message: "Additional service updated successfully",
+      if (!findRows || findRows.length === 0) {
+        return res.status(404).json({ status: "Failure", message: "Additional service not found" });
+      }
+
+      const masterId = findRows[0].master_id;
+      const updateSingleRow = (cb) => {
+        if (hasCategoryUpdate) {
+          const catId = category_id ? parseInt(category_id) : null;
+          const catName = category_name ? String(category_name).trim() : null;
+          db.query(
+            "UPDATE re_additional_services SET additional_service_name = ?, amount = ?, category_id = ?, category_name = ? WHERE id = ?",
+            [trimmedName, finalAmount, catId, catName, id],
+            cb
+          );
+        } else {
+          db.query(
+            "UPDATE re_additional_services SET additional_service_name = ?, amount = ? WHERE id = ?",
+            [trimmedName, finalAmount, id],
+            cb
+          );
+        }
+      };
+
+      updateSingleRow((err) => {
+        if (err) {
+          return res.status(500).json({ status: "Failure", message: "Database error" });
+        }
+        if (!masterId) {
+          return res.status(200).json({
+            status: "Success",
+            message: "Additional service updated successfully",
+          });
+        }
+
+        // Sync master catalog and all sibling assignments linked to this master_id
+        db.query(
+          "UPDATE re_additional_service_master SET additional_service_name = ?, amount = ? WHERE id = ?",
+          [trimmedName, finalAmount, masterId],
+          (mErr) => {
+            if (mErr) {
+              return res.status(500).json({ status: "Failure", message: "Failed to sync master additional service" });
+            }
+            db.query(
+              "UPDATE re_additional_services SET additional_service_name = ?, amount = ? WHERE master_id = ?",
+              [trimmedName, finalAmount, masterId],
+              (sErr) => {
+                if (sErr) {
+                  return res.status(500).json({ status: "Failure", message: "Failed to sync sibling additional services" });
+                }
+                res.status(200).json({
+                  status: "Success",
+                  message: "Additional service updated and synced across all linked services",
+                });
+              }
+            );
+          }
+        );
       });
     }
   );

@@ -3252,6 +3252,7 @@ async function createProposalPdfBuffer(id, snapshotData = null) {
           </tr>
         </thead>
         <tbody>`;
+      const pdfConsolidatedAddonsMap = new Map();
       pricing.forEach((item) => {
         const itemTitle =
           item.service ||
@@ -3299,20 +3300,42 @@ async function createProposalPdfBuffer(id, snapshotData = null) {
           <td style="text-align: right;">${priceStr}</td>
         </tr>`;
 
-        if (itemAddons.length > 0) {
-          itemAddons.forEach((ad) => {
-            const adAmt = Number(ad.amount || ad.unit_price || 0);
-            const adQty = Number(ad.quantity) || qty;
-            const adTotal = adAmt * adQty;
-            const adName = ad.name || ad.additional_service_name || "Additional Service";
-            const parentSvc = item.service_name || "Service";
-            htmlContent += `<tr>
-              <td>${adName} (${parentSvc})</td>
-              <td style="text-align: center;">${adQty}</td>
-              <td style="text-align: right;">₹ ${adTotal.toLocaleString("en-IN")}</td>
-            </tr>`;
-          });
-        }
+        const parentSvc = String(item.service_name || item.service || "Service")
+          .replace(/\s*\((complimentary|complimntory)\)\s*$/i, "")
+          .trim();
+        const catLabel = item.category_name && item.category_name !== "N/A" ? String(item.category_name).trim() : "";
+
+        itemAddons.forEach((ad) => {
+          const adAmt = Number(ad.amount || ad.unit_price || 0);
+          const adQty = Number(ad.quantity) || Number(qty) || 1;
+          const adTotal = adAmt * adQty;
+          const adName = ad.name || ad.additional_service_name || "Additional Service";
+          const hasMaster = ad.master_id !== null && ad.master_id !== undefined && ad.master_id !== "";
+
+          if (!isComp && hasMaster) {
+            const key = String(ad.master_id);
+            if (!pdfConsolidatedAddonsMap.has(key)) {
+              pdfConsolidatedAddonsMap.set(key, {
+                name: adName,
+                unitPrice: adAmt,
+                totalQuantity: 0,
+                totalAmount: 0,
+                attachments: [],
+              });
+            }
+            const grp = pdfConsolidatedAddonsMap.get(key);
+            grp.totalQuantity += adQty;
+            grp.totalAmount += adTotal;
+            grp.attachments.push({ serviceName: parentSvc, categoryName: catLabel });
+            return;
+          }
+
+          htmlContent += `<tr>
+            <td>${adName} (${parentSvc})</td>
+            <td style="text-align: center;">${adQty}</td>
+            <td style="text-align: right;">₹ ${adTotal.toLocaleString("en-IN")}</td>
+          </tr>`;
+        });
       });
 
       const pricingDiscount = sections.pricing_discount || {};
@@ -3375,6 +3398,37 @@ async function createProposalPdfBuffer(id, snapshotData = null) {
           <td style="text-align: right;">₹ ${finalGrandTotalForPdf.toLocaleString("en-IN")}</td>
         </tr>
         </tbody></table>`;
+
+      if (pdfConsolidatedAddonsMap.size > 0) {
+        htmlContent += `<h3 style="margin-top: 14px;">ADDITIONAL SERVICES</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Additional Service</th>
+              <th>Service (Category)</th>
+              <th style="width: 12%; text-align: center;">Qty</th>
+              <th style="width: 16%; text-align: right;">Price (₹)</th>
+              <th style="width: 18%; text-align: right;">Total (₹)</th>
+            </tr>
+          </thead>
+          <tbody>`;
+        pdfConsolidatedAddonsMap.forEach((grp) => {
+          const span = grp.attachments.length || 1;
+          grp.attachments.forEach((att, attIdx) => {
+            const svcLabel = att.categoryName
+              ? `${att.serviceName} (${att.categoryName})`
+              : att.serviceName;
+            htmlContent += `<tr>
+              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; font-weight: bold;">${grp.name}</td>` : ""}
+              <td>${svcLabel}</td>
+              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; text-align: center;">${grp.totalQuantity}</td>` : ""}
+              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; text-align: right;">₹ ${grp.unitPrice.toLocaleString("en-IN")}</td>` : ""}
+              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; text-align: right;">₹ ${grp.totalAmount.toLocaleString("en-IN")}</td>` : ""}
+            </tr>`;
+          });
+        });
+        htmlContent += `</tbody></table>`;
+      }
     }
 
     // 11. Notes

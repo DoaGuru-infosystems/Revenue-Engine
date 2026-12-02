@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import img3 from "../../../assets/DOAGuru IT Solution.png";
 import { usePublicProposal } from "../hooks/usePublicProposal";
 import { useForceLight } from "../../../context/ThemeContext";
+import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
+import {
+  consolidateMasterAddons,
+  hasMasterAddonId,
+} from "../../../utils/additionalServicesConsolidation";
 
 /** Horizontal table scroller with always-visible scrollbar + slide hint */
 function ScrollableTable({ children, className = "" }) {
@@ -739,7 +744,10 @@ export default function PublicProposalPage() {
                                 )}
                               </td>
                             </tr>
-                            {itemAddons.map((addon, aIdx) => {
+                            {(isComp
+                              ? itemAddons
+                              : itemAddons.filter((addon) => !hasMasterAddonId(addon))
+                            ).map((addon, aIdx) => {
                               const addonAmt = Number(addon.amount || addon.unit_price || 0);
                               const addonQty = Number(addon.quantity) || itemQty;
                               const addonTotal = addonAmt * addonQty;
@@ -811,6 +819,21 @@ export default function PublicProposalPage() {
                     </tfoot>
                   </table>
                 </ScrollableTable>
+                <div className="mt-4">
+                  <ConsolidatedAdditionalServicesTable
+                    consolidatedAddons={consolidateMasterAddons(
+                      pricing
+                        .filter((item) => !isItemComplimentary(item))
+                        .map((item) => ({
+                          serviceName: String(item.service_name || item.service || "Service").trim(),
+                          categoryName: item.category_name || "",
+                          quantity: Number(item.quantity) || 1,
+                          additional_services: item.additional_services,
+                        }))
+                    )}
+                    showPricing={true}
+                  />
+                </div>
               </div>
             )}
 

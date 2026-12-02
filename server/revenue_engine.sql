@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Jul 13, 2026 at 03:45 PM
+-- Generation Time: Dec 02, 2026 at 11:34 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -24,10 +24,46 @@ SET time_zone = "+00:00";
 -- --------------------------------------------------------
 
 --
--- Table structure for table `addtional_service`
+-- Table structure for table `message_notification`
 --
 
-CREATE TABLE `addtional_service` (
+CREATE TABLE `message_notification` (
+  `id` int(11) NOT NULL,
+  `role` enum('owner','manager','team_lead','api_config') NOT NULL,
+  `team_name` varchar(255) DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `email` varchar(255) DEFAULT NULL,
+  `phone_number` varchar(50) DEFAULT NULL,
+  `designation` varchar(255) DEFAULT NULL,
+  `api_endpoint` text DEFAULT NULL,
+  `api_token` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_additional_services`
+--
+
+CREATE TABLE `re_additional_services` (
+  `id` int(11) NOT NULL,
+  `service_id` int(11) NOT NULL,
+  `category_id` int(11) DEFAULT NULL,
+  `category_name` varchar(255) DEFAULT NULL,
+  `additional_service_name` varchar(255) NOT NULL,
+  `amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `created_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_addtional_service`
+--
+
+CREATE TABLE `re_addtional_service` (
   `id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
   `client_id` int(255) NOT NULL,
@@ -49,10 +85,10 @@ CREATE TABLE `addtional_service` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `ads_campaign_details`
+-- Table structure for table `re_ads_campaign_details`
 --
 
-CREATE TABLE `ads_campaign_details` (
+CREATE TABLE `re_ads_campaign_details` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) DEFAULT NULL,
   `client_id` int(11) NOT NULL,
@@ -69,10 +105,10 @@ CREATE TABLE `ads_campaign_details` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `ads_campaign_details_invoice`
+-- Table structure for table `re_ads_campaign_details_invoice`
 --
 
-CREATE TABLE `ads_campaign_details_invoice` (
+CREATE TABLE `re_ads_campaign_details_invoice` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) DEFAULT NULL,
   `client_id` int(11) NOT NULL,
@@ -89,10 +125,10 @@ CREATE TABLE `ads_campaign_details_invoice` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `amount_remaining`
+-- Table structure for table `re_amount_remaining`
 --
 
-CREATE TABLE `amount_remaining` (
+CREATE TABLE `re_amount_remaining` (
   `id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
   `client_id` int(255) NOT NULL,
@@ -105,10 +141,10 @@ CREATE TABLE `amount_remaining` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `assign_quotation`
+-- Table structure for table `re_assign_quotation`
 --
 
-CREATE TABLE `assign_quotation` (
+CREATE TABLE `re_assign_quotation` (
   `id` int(11) NOT NULL,
   `client_id` int(11) NOT NULL,
   `txn_id` varchar(64) NOT NULL,
@@ -128,10 +164,44 @@ CREATE TABLE `assign_quotation` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `calculator_transactions`
+-- Table structure for table `re_balance_proforma`
 --
 
-CREATE TABLE `calculator_transactions` (
+CREATE TABLE `re_balance_proforma` (
+  `id` int(11) NOT NULL,
+  `balance_number` int(11) NOT NULL,
+  `balance_proforma_number` varchar(50) NOT NULL,
+  `source_proforma_id` int(11) NOT NULL,
+  `client_id` int(11) NOT NULL,
+  `is_gst` tinyint(1) DEFAULT 0,
+  `pricing_snapshot` longtext DEFAULT NULL,
+  `ads_snapshot` longtext DEFAULT NULL,
+  `discount_snapshot` text DEFAULT NULL,
+  `notes_snapshot` longtext DEFAULT NULL,
+  `terms_snapshot` longtext DEFAULT NULL,
+  `remarks_snapshot` text DEFAULT NULL,
+  `client_instructions_snapshot` text DEFAULT NULL,
+  `duration_start_date` date DEFAULT NULL,
+  `duration_end_date` date DEFAULT NULL,
+  `show_google_ad` tinyint(1) DEFAULT 1,
+  `show_meta_ad` tinyint(1) DEFAULT 1,
+  `total_amount` decimal(12,2) DEFAULT 0.00,
+  `received_amount` decimal(12,2) DEFAULT 0.00,
+  `current_balance` decimal(12,2) DEFAULT 0.00,
+  `previous_balance_amount` decimal(10,2) DEFAULT 0.00,
+  `adjustment_amount` decimal(10,2) DEFAULT 0.00,
+  `adjustment_snapshot` text DEFAULT NULL,
+  `created_by` varchar(200) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_calculator_transactions`
+--
+
+CREATE TABLE `re_calculator_transactions` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) DEFAULT NULL,
   `client_id` int(11) DEFAULT NULL,
@@ -153,10 +223,10 @@ CREATE TABLE `calculator_transactions` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `categories`
+-- Table structure for table `re_categories`
 --
 
-CREATE TABLE `categories` (
+CREATE TABLE `re_categories` (
   `category_id` int(11) NOT NULL,
   `service_id` int(11) NOT NULL,
   `category_name` varchar(100) NOT NULL,
@@ -166,10 +236,10 @@ CREATE TABLE `categories` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `client_requirement_links`
+-- Table structure for table `re_client_requirement_links`
 --
 
-CREATE TABLE `client_requirement_links` (
+CREATE TABLE `re_client_requirement_links` (
   `id` int(11) NOT NULL,
   `client_id` int(11) NOT NULL,
   `slug` varchar(191) NOT NULL,
@@ -182,10 +252,10 @@ CREATE TABLE `client_requirement_links` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `complimentary`
+-- Table structure for table `re_complimentary`
 --
 
-CREATE TABLE `complimentary` (
+CREATE TABLE `re_complimentary` (
   `id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
   `client_id` int(255) NOT NULL,
@@ -199,16 +269,17 @@ CREATE TABLE `complimentary` (
   `include_thumbnail_creation` varchar(255) NOT NULL,
   `total_amount` varchar(255) NOT NULL,
   `employee` varchar(255) NOT NULL,
-  `created_at` varchar(255) NOT NULL
+  `created_at` varchar(255) NOT NULL,
+  `additional_services` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `complimentary_invoice`
+-- Table structure for table `re_complimentary_invoice`
 --
 
-CREATE TABLE `complimentary_invoice` (
+CREATE TABLE `re_complimentary_invoice` (
   `id` int(255) NOT NULL,
   `client_id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
@@ -222,16 +293,17 @@ CREATE TABLE `complimentary_invoice` (
   `include_thumbnail_creation` varchar(255) NOT NULL,
   `total_amount` varchar(255) NOT NULL,
   `employee` varchar(255) NOT NULL,
-  `created_at` varchar(255) NOT NULL
+  `created_at` varchar(255) NOT NULL,
+  `additional_services` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `discount`
+-- Table structure for table `re_discount`
 --
 
-CREATE TABLE `discount` (
+CREATE TABLE `re_discount` (
   `id` int(255) NOT NULL,
   `client_id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
@@ -244,10 +316,10 @@ CREATE TABLE `discount` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `discount_settings`
+-- Table structure for table `re_discount_settings`
 --
 
-CREATE TABLE `discount_settings` (
+CREATE TABLE `re_discount_settings` (
   `id` int(11) NOT NULL,
   `discount_per` int(255) NOT NULL,
   `discount_amt` int(255) NOT NULL,
@@ -257,10 +329,10 @@ CREATE TABLE `discount_settings` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `editing_types`
+-- Table structure for table `re_editing_types`
 --
 
-CREATE TABLE `editing_types` (
+CREATE TABLE `re_editing_types` (
   `editing_type_id` int(11) NOT NULL,
   `service_id` int(11) NOT NULL,
   `category_id` int(11) NOT NULL,
@@ -272,10 +344,10 @@ CREATE TABLE `editing_types` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `invoice`
+-- Table structure for table `re_invoice`
 --
 
-CREATE TABLE `invoice` (
+CREATE TABLE `re_invoice` (
   `id` int(255) NOT NULL,
   `invoice_source` enum('calculator','proposal') NOT NULL DEFAULT 'calculator' COMMENT 'calculator = old txn flow, proposal = new proposal flow',
   `proposal_id` int(11) DEFAULT NULL COMMENT 'FK to proposals table (only for proposal flow)',
@@ -313,16 +385,19 @@ CREATE TABLE `invoice` (
   `public_token_expires` datetime DEFAULT NULL,
   `realized_ad_budget` decimal(15,2) DEFAULT 0.00,
   `realized_google_budget` decimal(15,2) DEFAULT 0.00,
-  `realized_meta_budget` decimal(15,2) DEFAULT 0.00
+  `realized_meta_budget` decimal(15,2) DEFAULT 0.00,
+  `adjustment_amount` decimal(10,2) DEFAULT 0.00,
+  `adjustment_snapshot` text DEFAULT NULL,
+  `previous_balance_amount` decimal(10,2) DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `invoice_client_notes`
+-- Table structure for table `re_invoice_client_notes`
 --
 
-CREATE TABLE `invoice_client_notes` (
+CREATE TABLE `re_invoice_client_notes` (
   `id` int(255) NOT NULL,
   `client_id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
@@ -333,10 +408,10 @@ CREATE TABLE `invoice_client_notes` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `invoice_graphic`
+-- Table structure for table `re_invoice_graphic`
 --
 
-CREATE TABLE `invoice_graphic` (
+CREATE TABLE `re_invoice_graphic` (
   `id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
   `client_id` int(255) NOT NULL,
@@ -352,16 +427,17 @@ CREATE TABLE `invoice_graphic` (
   `plan_name` varchar(255) DEFAULT NULL,
   `employee` varchar(255) NOT NULL,
   `created_at` varchar(255) NOT NULL,
-  `include_youtube_video_posting` decimal(10,2) DEFAULT 0.00
+  `include_youtube_video_posting` decimal(10,2) DEFAULT 0.00,
+  `additional_services` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `invoice_notes_data`
+-- Table structure for table `re_invoice_notes_data`
 --
 
-CREATE TABLE `invoice_notes_data` (
+CREATE TABLE `re_invoice_notes_data` (
   `id` int(11) NOT NULL,
   `note_text` text NOT NULL,
   `created_at` varchar(255) NOT NULL
@@ -370,10 +446,10 @@ CREATE TABLE `invoice_notes_data` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `notes_bydefault`
+-- Table structure for table `re_notes_bydefault`
 --
 
-CREATE TABLE `notes_bydefault` (
+CREATE TABLE `re_notes_bydefault` (
   `id` int(255) NOT NULL,
   `note_text` varchar(1000) NOT NULL,
   `created_at` varchar(255) NOT NULL
@@ -382,10 +458,10 @@ CREATE TABLE `notes_bydefault` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `notes_data`
+-- Table structure for table `re_notes_data`
 --
 
-CREATE TABLE `notes_data` (
+CREATE TABLE `re_notes_data` (
   `id` int(11) NOT NULL,
   `note_text` text NOT NULL,
   `created_at` varchar(255) NOT NULL
@@ -394,10 +470,10 @@ CREATE TABLE `notes_data` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `plans_notes`
+-- Table structure for table `re_plans_notes`
 --
 
-CREATE TABLE `plans_notes` (
+CREATE TABLE `re_plans_notes` (
   `id` int(255) NOT NULL,
   `plan_id` varchar(255) DEFAULT NULL,
   `note_name` varchar(255) NOT NULL,
@@ -408,10 +484,10 @@ CREATE TABLE `plans_notes` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `plan_client_notes`
+-- Table structure for table `re_plan_client_notes`
 --
 
-CREATE TABLE `plan_client_notes` (
+CREATE TABLE `re_plan_client_notes` (
   `id` int(255) NOT NULL,
   `client_id` int(255) NOT NULL,
   `txn_id` varchar(255) NOT NULL,
@@ -422,10 +498,10 @@ CREATE TABLE `plan_client_notes` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `plan_data`
+-- Table structure for table `re_plan_data`
 --
 
-CREATE TABLE `plan_data` (
+CREATE TABLE `re_plan_data` (
   `id` int(11) NOT NULL,
   `plan_id` int(255) NOT NULL,
   `plan_name` varchar(250) NOT NULL,
@@ -449,10 +525,10 @@ CREATE TABLE `plan_data` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `plan_details`
+-- Table structure for table `re_plan_details`
 --
 
-CREATE TABLE `plan_details` (
+CREATE TABLE `re_plan_details` (
   `id` int(11) NOT NULL,
   `plan_name` varchar(255) NOT NULL,
   `created_at` varchar(255) NOT NULL
@@ -461,10 +537,67 @@ CREATE TABLE `plan_details` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `proposals`
+-- Table structure for table `re_proforma_counters`
 --
 
-CREATE TABLE `proposals` (
+CREATE TABLE `re_proforma_counters` (
+  `counter_type` varchar(50) NOT NULL,
+  `current_number` int(11) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `re_proforma_counters`
+--
+
+INSERT INTO `re_proforma_counters` (`counter_type`, `current_number`) VALUES
+('BAL_PROF', 0),
+('PROF', 0),
+('QTN', 0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_project_sync`
+--
+
+CREATE TABLE `re_project_sync` (
+  `id` int(11) NOT NULL,
+  `proforma_id` int(11) NOT NULL,
+  `txn_id` varchar(255) DEFAULT NULL,
+  `sf_project_id` varchar(100) DEFAULT NULL,
+  `assigned_by_employee_id` int(11) NOT NULL,
+  `assigned_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `current_status` varchar(100) DEFAULT 'assigned',
+  `last_status_update_at` timestamp NULL DEFAULT NULL,
+  `last_status_payload` longtext DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_project_sync_tasks`
+--
+
+CREATE TABLE `re_project_sync_tasks` (
+  `id` int(11) NOT NULL,
+  `project_sync_id` int(11) NOT NULL,
+  `sf_task_id` varchar(100) DEFAULT NULL,
+  `task_name` varchar(255) NOT NULL,
+  `task_description` text DEFAULT NULL,
+  `assigned_to_name` varchar(255) DEFAULT NULL,
+  `assigned_to_role` varchar(100) DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
+  `status` varchar(100) DEFAULT 'pending',
+  `last_updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_proposals`
+--
+
+CREATE TABLE `re_proposals` (
   `id` int(11) NOT NULL,
   `client_id` int(11) NOT NULL,
   `txn_id` varchar(255) DEFAULT NULL,
@@ -477,7 +610,7 @@ CREATE TABLE `proposals` (
   `pricing_table_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '[]' CHECK (json_valid(`pricing_table_json`)),
   `grand_total_excl_gst` decimal(12,2) DEFAULT 0.00,
   `terms_notes_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`terms_notes_json`)),
-  `status` enum('draft','approved','sent','proforma_generated','proforma_sent','payment_awaited','payment_received','invoiced','submitted','admin_reviewed','client_sent','client_approved','client_rejected','changes','rejected') DEFAULT 'draft',
+  `status` enum('draft','approved','sent','proforma_generated','proforma_sent','payment_awaited','payment_received','partially_paid','invoiced','submitted','admin_reviewed','client_sent','client_approved','client_rejected','changes','rejected') DEFAULT 'draft',
   `pdf_path` varchar(500) DEFAULT NULL,
   `created_by` varchar(200) DEFAULT NULL,
   `updated_by` varchar(200) DEFAULT NULL,
@@ -494,10 +627,10 @@ CREATE TABLE `proposals` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `proposal_payment_records`
+-- Table structure for table `re_proposal_payment_records`
 --
 
-CREATE TABLE `proposal_payment_records` (
+CREATE TABLE `re_proposal_payment_records` (
   `id` int(11) NOT NULL,
   `proforma_id` int(11) NOT NULL,
   `proposal_id` int(11) DEFAULT NULL,
@@ -520,16 +653,17 @@ CREATE TABLE `proposal_payment_records` (
   `txn_id` varchar(255) DEFAULT NULL,
   `realized_ad_budget` decimal(15,2) DEFAULT 0.00,
   `realized_google_budget` decimal(15,2) DEFAULT 0.00,
-  `realized_meta_budget` decimal(15,2) DEFAULT 0.00
+  `realized_meta_budget` decimal(15,2) DEFAULT 0.00,
+  `realized_service_amount` decimal(15,2) DEFAULT 0.00
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `proposal_proforma`
+-- Table structure for table `re_proposal_proforma`
 --
 
-CREATE TABLE `proposal_proforma` (
+CREATE TABLE `re_proposal_proforma` (
   `id` int(11) NOT NULL,
   `proposal_id` int(11) DEFAULT NULL,
   `client_id` int(11) NOT NULL,
@@ -554,16 +688,32 @@ CREATE TABLE `proposal_proforma` (
   `public_token_hash` varchar(64) DEFAULT NULL,
   `public_token_expires` datetime DEFAULT NULL,
   `duration_start_date` date DEFAULT NULL,
-  `duration_end_date` date DEFAULT NULL
+  `duration_end_date` date DEFAULT NULL,
+  `proforma_number` varchar(50) DEFAULT NULL,
+  `payment_status` varchar(50) DEFAULT 'pending',
+  `ads_snapshot` longtext DEFAULT NULL,
+  `discount_snapshot` text DEFAULT NULL,
+  `adjustment_amount` decimal(10,2) DEFAULT 0.00,
+  `adjustment_snapshot` text DEFAULT NULL,
+  `previous_balance_amount` decimal(10,2) DEFAULT 0.00,
+  `is_carried_forward` tinyint(1) DEFAULT 0,
+  `carried_into_proforma_id` int(11) DEFAULT NULL,
+  `service_amount` decimal(12,2) DEFAULT 0.00,
+  `ad_budget_amount` decimal(12,2) DEFAULT 0.00,
+  `quotation_id` int(11) DEFAULT NULL,
+  `assigned_team` varchar(255) DEFAULT NULL,
+  `meeting_status` enum('pending','done','rescheduled','cancelled') DEFAULT 'pending',
+  `meeting_rescheduled_date` date DEFAULT NULL,
+  `last_meeting_reminder_sent_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `public_access_logs`
+-- Table structure for table `re_public_access_logs`
 --
 
-CREATE TABLE `public_access_logs` (
+CREATE TABLE `re_public_access_logs` (
   `id` int(11) NOT NULL,
   `doc_type` varchar(50) NOT NULL,
   `doc_id` int(11) DEFAULT NULL,
@@ -576,10 +726,70 @@ CREATE TABLE `public_access_logs` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `quotation_status`
+-- Table structure for table `re_quotation`
 --
 
-CREATE TABLE `quotation_status` (
+CREATE TABLE `re_quotation` (
+  `id` int(11) NOT NULL,
+  `client_id` int(11) NOT NULL,
+  `quotation_number` varchar(50) NOT NULL,
+  `txn_id` varchar(100) NOT NULL,
+  `status` enum('draft','sent','approved','changes','rejected','client_approved','proforma_generated','payment_awaited','partially_paid','paid','invoiced') DEFAULT 'draft',
+  `grand_total_excl_gst` decimal(12,2) DEFAULT 0.00,
+  `discount_json` text DEFAULT NULL,
+  `notes_json` longtext DEFAULT NULL,
+  `created_by` varchar(200) DEFAULT NULL,
+  `public_token_hash` varchar(64) DEFAULT NULL,
+  `public_token_expires` datetime DEFAULT NULL,
+  `public_snapshot_json` longtext DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_quotation_ads`
+--
+
+CREATE TABLE `re_quotation_ads` (
+  `id` int(11) NOT NULL,
+  `quotation_id` int(11) NOT NULL,
+  `category_name` varchar(255) DEFAULT NULL,
+  `budget` decimal(12,2) DEFAULT 0.00,
+  `percent` decimal(5,2) DEFAULT 0.00,
+  `charge` decimal(12,2) DEFAULT 0.00,
+  `total` decimal(12,2) DEFAULT 0.00,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_quotation_services`
+--
+
+CREATE TABLE `re_quotation_services` (
+  `id` int(11) NOT NULL,
+  `quotation_id` int(11) NOT NULL,
+  `service_name` varchar(255) DEFAULT NULL,
+  `category_name` varchar(255) DEFAULT NULL,
+  `editing_type_name` varchar(255) DEFAULT NULL,
+  `editing_type_amount` decimal(12,2) DEFAULT 0.00,
+  `quantity` int(11) DEFAULT 1,
+  `additional_services` longtext DEFAULT NULL,
+  `total_amount` decimal(12,2) DEFAULT 0.00,
+  `source` varchar(50) DEFAULT 'graphic',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_quotation_status`
+--
+
+CREATE TABLE `re_quotation_status` (
   `id` int(11) NOT NULL,
   `client_id` int(11) NOT NULL,
   `txn_id` varchar(100) NOT NULL,
@@ -593,10 +803,10 @@ CREATE TABLE `quotation_status` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `requirement_submissions`
+-- Table structure for table `re_requirement_submissions`
 --
 
-CREATE TABLE `requirement_submissions` (
+CREATE TABLE `re_requirement_submissions` (
   `id` int(11) NOT NULL,
   `client_id` int(11) NOT NULL,
   `link_id` int(11) NOT NULL,
@@ -612,10 +822,10 @@ CREATE TABLE `requirement_submissions` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `requirement_submission_items`
+-- Table structure for table `re_requirement_submission_items`
 --
 
-CREATE TABLE `requirement_submission_items` (
+CREATE TABLE `re_requirement_submission_items` (
   `id` int(11) NOT NULL,
   `submission_id` int(11) NOT NULL,
   `category` varchar(191) NOT NULL,
@@ -628,10 +838,10 @@ CREATE TABLE `requirement_submission_items` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `revenue_engine_ads`
+-- Table structure for table `re_revenue_engine_ads`
 --
 
-CREATE TABLE `revenue_engine_ads` (
+CREATE TABLE `re_revenue_engine_ads` (
   `id` int(11) NOT NULL,
   `ads_category` varchar(250) DEFAULT NULL,
   `amt_range_start` varchar(100) DEFAULT NULL,
@@ -643,10 +853,10 @@ CREATE TABLE `revenue_engine_ads` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `revenue_engine_client_details`
+-- Table structure for table `re_revenue_engine_client_details`
 --
 
-CREATE TABLE `revenue_engine_client_details` (
+CREATE TABLE `re_revenue_engine_client_details` (
   `id` int(11) NOT NULL,
   `client_name` varchar(250) DEFAULT NULL,
   `client_organization` varchar(250) DEFAULT NULL,
@@ -658,10 +868,10 @@ CREATE TABLE `revenue_engine_client_details` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `revenue_engine_client_details`
+-- Dumping data for table `re_revenue_engine_client_details`
 --
 
-INSERT INTO `revenue_engine_client_details` (`id`, `client_name`, `client_organization`, `email`, `phone`, `address`, `dg_employee`, `created_at`) VALUES
+INSERT INTO `re_revenue_engine_client_details` (`id`, `client_name`, `client_organization`, `email`, `phone`, `address`, `dg_employee`, `created_at`) VALUES
 (17, 'google meta ', 'google ', 'google@gemail.com', '8585858585', 'USA 1', 'Abhinav Pandey', '2025-08-23 18:27:11'),
 (20, 'Chirag Gala', 'Gala Developers', 'Galadevelopers.jbp@gmail.com', '9244145552', 'Gala developers 3rd floor near maharashtra school,, Jabalpur, India, Madhya Pradesh', 'Abhinav Pandey', '2025-08-05 15:32:37'),
 (25, 'Chirag Gala', 'Gala Developers', 'Galadevelopers.jbp@gmail.com', '9244145552', 'Gala developers 3rd floor near maharashtra school,, Jabalpur, India, Madhya Pradesh', 'Mohammad Mazhar', '2025-08-05 17:43:27'),
@@ -821,10 +1031,10 @@ INSERT INTO `revenue_engine_client_details` (`id`, `client_name`, `client_organi
 -- --------------------------------------------------------
 
 --
--- Table structure for table `revenue_engine_employees`
+-- Table structure for table `re_revenue_engine_employees`
 --
 
-CREATE TABLE `revenue_engine_employees` (
+CREATE TABLE `re_revenue_engine_employees` (
   `id` int(11) NOT NULL,
   `employee_name` varchar(250) DEFAULT NULL,
   `employee_phone` varchar(20) DEFAULT NULL,
@@ -837,10 +1047,10 @@ CREATE TABLE `revenue_engine_employees` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `services`
+-- Table structure for table `re_services`
 --
 
-CREATE TABLE `services` (
+CREATE TABLE `re_services` (
   `service_id` int(11) NOT NULL,
   `service_name` varchar(100) NOT NULL,
   `created_at` varchar(100) NOT NULL
@@ -849,10 +1059,10 @@ CREATE TABLE `services` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `service_progress`
+-- Table structure for table `re_service_progress`
 --
 
-CREATE TABLE `service_progress` (
+CREATE TABLE `re_service_progress` (
   `id` int(11) NOT NULL,
   `client_id` int(11) NOT NULL,
   `txn_id` varchar(64) NOT NULL,
@@ -869,10 +1079,10 @@ CREATE TABLE `service_progress` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `teams`
+-- Table structure for table `re_teams`
 --
 
-CREATE TABLE `teams` (
+CREATE TABLE `re_teams` (
   `id` int(11) NOT NULL,
   `name` varchar(250) NOT NULL,
   `created_at` varchar(250) NOT NULL
@@ -881,10 +1091,10 @@ CREATE TABLE `teams` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `team_members`
+-- Table structure for table `re_team_members`
 --
 
-CREATE TABLE `team_members` (
+CREATE TABLE `re_team_members` (
   `id` int(11) NOT NULL,
   `team_id` int(11) NOT NULL,
   `employee_id` int(11) NOT NULL,
@@ -894,10 +1104,43 @@ CREATE TABLE `team_members` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `workflow_payment_ledger`
+-- Table structure for table `re_webhook_inbox_log`
 --
 
-CREATE TABLE `workflow_payment_ledger` (
+CREATE TABLE `re_webhook_inbox_log` (
+  `id` int(11) NOT NULL,
+  `event_type` varchar(100) NOT NULL,
+  `idempotency_key` varchar(255) NOT NULL,
+  `payload` longtext NOT NULL,
+  `received_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `processed` tinyint(1) DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_webhook_outbox`
+--
+
+CREATE TABLE `re_webhook_outbox` (
+  `id` int(11) NOT NULL,
+  `event_type` varchar(100) NOT NULL,
+  `payload` longtext NOT NULL,
+  `status` enum('pending','sent','failed') DEFAULT 'pending',
+  `attempts` int(11) DEFAULT 0,
+  `last_error` text DEFAULT NULL,
+  `idempotency_key` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `sent_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `re_workflow_payment_ledger`
+--
+
+CREATE TABLE `re_workflow_payment_ledger` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) NOT NULL,
   `client_id` int(11) NOT NULL,
@@ -914,10 +1157,10 @@ CREATE TABLE `workflow_payment_ledger` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `workflow_project_assignments`
+-- Table structure for table `re_workflow_project_assignments`
 --
 
-CREATE TABLE `workflow_project_assignments` (
+CREATE TABLE `re_workflow_project_assignments` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) NOT NULL,
   `client_id` varchar(100) NOT NULL,
@@ -934,10 +1177,10 @@ CREATE TABLE `workflow_project_assignments` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `workflow_remarks`
+-- Table structure for table `re_workflow_remarks`
 --
 
-CREATE TABLE `workflow_remarks` (
+CREATE TABLE `re_workflow_remarks` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) NOT NULL,
   `action_type` varchar(100) NOT NULL,
@@ -949,10 +1192,10 @@ CREATE TABLE `workflow_remarks` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `workflow_strategy`
+-- Table structure for table `re_workflow_strategy`
 --
 
-CREATE TABLE `workflow_strategy` (
+CREATE TABLE `re_workflow_strategy` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) NOT NULL,
   `client_id` varchar(100) NOT NULL,
@@ -969,10 +1212,10 @@ CREATE TABLE `workflow_strategy` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `workflow_task_assignments`
+-- Table structure for table `re_workflow_task_assignments`
 --
 
-CREATE TABLE `workflow_task_assignments` (
+CREATE TABLE `re_workflow_task_assignments` (
   `id` int(11) NOT NULL,
   `txn_id` varchar(100) NOT NULL,
   `client_id` varchar(100) NOT NULL,
@@ -994,36 +1237,50 @@ CREATE TABLE `workflow_task_assignments` (
 --
 
 --
--- Indexes for table `addtional_service`
+-- Indexes for table `message_notification`
 --
-ALTER TABLE `addtional_service`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `client_id` (`client_id`);
-
---
--- Indexes for table `ads_campaign_details`
---
-ALTER TABLE `ads_campaign_details`
+ALTER TABLE `message_notification`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `ads_campaign_details_invoice`
+-- Indexes for table `re_additional_services`
 --
-ALTER TABLE `ads_campaign_details_invoice`
+ALTER TABLE `re_additional_services`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_additional_services_service` (`service_id`),
+  ADD KEY `idx_additional_services_category` (`category_id`);
+
+--
+-- Indexes for table `re_addtional_service`
+--
+ALTER TABLE `re_addtional_service`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `amount_remaining`
+-- Indexes for table `re_ads_campaign_details`
 --
-ALTER TABLE `amount_remaining`
+ALTER TABLE `re_ads_campaign_details`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `re_ads_campaign_details_invoice`
+--
+ALTER TABLE `re_ads_campaign_details_invoice`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `assign_quotation`
+-- Indexes for table `re_amount_remaining`
 --
-ALTER TABLE `assign_quotation`
+ALTER TABLE `re_amount_remaining`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `client_id` (`client_id`);
+
+--
+-- Indexes for table `re_assign_quotation`
+--
+ALTER TABLE `re_assign_quotation`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_txn_user` (`txn_id`,`user_id`),
   ADD KEY `idx_txn` (`txn_id`),
@@ -1033,130 +1290,160 @@ ALTER TABLE `assign_quotation`
   ADD KEY `fk_aq_client` (`client_id`);
 
 --
--- Indexes for table `calculator_transactions`
+-- Indexes for table `re_balance_proforma`
 --
-ALTER TABLE `calculator_transactions`
+ALTER TABLE `re_balance_proforma`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_source_proforma` (`source_proforma_id`),
+  ADD KEY `idx_client` (`client_id`),
+  ADD KEY `idx_balance_number` (`balance_number`);
+
+--
+-- Indexes for table `re_calculator_transactions`
+--
+ALTER TABLE `re_calculator_transactions`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `categories`
+-- Indexes for table `re_categories`
 --
-ALTER TABLE `categories`
+ALTER TABLE `re_categories`
   ADD PRIMARY KEY (`category_id`),
   ADD KEY `service_id` (`service_id`);
 
 --
--- Indexes for table `client_requirement_links`
+-- Indexes for table `re_client_requirement_links`
 --
-ALTER TABLE `client_requirement_links`
+ALTER TABLE `re_client_requirement_links`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `slug` (`slug`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `complimentary`
+-- Indexes for table `re_complimentary`
 --
-ALTER TABLE `complimentary`
+ALTER TABLE `re_complimentary`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `complimentary_invoice`
+-- Indexes for table `re_complimentary_invoice`
 --
-ALTER TABLE `complimentary_invoice`
+ALTER TABLE `re_complimentary_invoice`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `discount`
+-- Indexes for table `re_discount`
 --
-ALTER TABLE `discount`
+ALTER TABLE `re_discount`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `discount_settings`
+-- Indexes for table `re_discount_settings`
 --
-ALTER TABLE `discount_settings`
+ALTER TABLE `re_discount_settings`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `editing_types`
+-- Indexes for table `re_editing_types`
 --
-ALTER TABLE `editing_types`
+ALTER TABLE `re_editing_types`
   ADD PRIMARY KEY (`editing_type_id`),
   ADD KEY `service_id` (`service_id`),
   ADD KEY `category_id` (`category_id`);
 
 --
--- Indexes for table `invoice`
+-- Indexes for table `re_invoice`
 --
-ALTER TABLE `invoice`
+ALTER TABLE `re_invoice`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`),
   ADD KEY `fk_invoice_proposal_id` (`proposal_id`),
   ADD KEY `fk_invoice_proforma_id` (`proforma_id`);
 
 --
--- Indexes for table `invoice_client_notes`
+-- Indexes for table `re_invoice_client_notes`
 --
-ALTER TABLE `invoice_client_notes`
+ALTER TABLE `re_invoice_client_notes`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `invoice_graphic`
+-- Indexes for table `re_invoice_graphic`
 --
-ALTER TABLE `invoice_graphic`
+ALTER TABLE `re_invoice_graphic`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `invoice_notes_data`
+-- Indexes for table `re_invoice_notes_data`
 --
-ALTER TABLE `invoice_notes_data`
+ALTER TABLE `re_invoice_notes_data`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `notes_bydefault`
+-- Indexes for table `re_notes_bydefault`
 --
-ALTER TABLE `notes_bydefault`
+ALTER TABLE `re_notes_bydefault`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `notes_data`
+-- Indexes for table `re_notes_data`
 --
-ALTER TABLE `notes_data`
+ALTER TABLE `re_notes_data`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `plans_notes`
+-- Indexes for table `re_plans_notes`
 --
-ALTER TABLE `plans_notes`
+ALTER TABLE `re_plans_notes`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `plan_client_notes`
+-- Indexes for table `re_plan_client_notes`
 --
-ALTER TABLE `plan_client_notes`
+ALTER TABLE `re_plan_client_notes`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`);
 
 --
--- Indexes for table `plan_data`
+-- Indexes for table `re_plan_data`
 --
-ALTER TABLE `plan_data`
+ALTER TABLE `re_plan_data`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `plan_details`
+-- Indexes for table `re_plan_details`
 --
-ALTER TABLE `plan_details`
+ALTER TABLE `re_plan_details`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `proposals`
+-- Indexes for table `re_proforma_counters`
 --
-ALTER TABLE `proposals`
+ALTER TABLE `re_proforma_counters`
+  ADD PRIMARY KEY (`counter_type`);
+
+--
+-- Indexes for table `re_project_sync`
+--
+ALTER TABLE `re_project_sync`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_proforma` (`proforma_id`),
+  ADD KEY `fk_rps_employee` (`assigned_by_employee_id`);
+
+--
+-- Indexes for table `re_project_sync_tasks`
+--
+ALTER TABLE `re_project_sync_tasks`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_project_sync` (`project_sync_id`);
+
+--
+-- Indexes for table `re_proposals`
+--
+ALTER TABLE `re_proposals`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_client` (`client_id`),
   ADD KEY `idx_status` (`status`),
@@ -1164,9 +1451,9 @@ ALTER TABLE `proposals`
   ADD KEY `idx_status_grand_total` (`status`,`grand_total_excl_gst`);
 
 --
--- Indexes for table `proposal_payment_records`
+-- Indexes for table `re_proposal_payment_records`
 --
-ALTER TABLE `proposal_payment_records`
+ALTER TABLE `re_proposal_payment_records`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_proforma` (`proforma_id`),
   ADD KEY `idx_proposal` (`proposal_id`),
@@ -1174,123 +1461,162 @@ ALTER TABLE `proposal_payment_records`
   ADD KEY `idx_txn_id` (`txn_id`);
 
 --
--- Indexes for table `proposal_proforma`
+-- Indexes for table `re_proposal_proforma`
 --
-ALTER TABLE `proposal_proforma`
+ALTER TABLE `re_proposal_proforma`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_proposal` (`proposal_id`),
-  ADD KEY `idx_client` (`client_id`);
+  ADD KEY `idx_client` (`client_id`),
+  ADD KEY `idx_proforma_number` (`proforma_number`),
+  ADD KEY `idx_pf_quotation_id` (`quotation_id`);
 
 --
--- Indexes for table `public_access_logs`
+-- Indexes for table `re_public_access_logs`
 --
-ALTER TABLE `public_access_logs`
+ALTER TABLE `re_public_access_logs`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `quotation_status`
+-- Indexes for table `re_quotation`
 --
-ALTER TABLE `quotation_status`
+ALTER TABLE `re_quotation`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_qtn_client` (`client_id`),
+  ADD KEY `idx_qtn_status` (`status`),
+  ADD KEY `idx_qtn_txn` (`txn_id`);
+
+--
+-- Indexes for table `re_quotation_ads`
+--
+ALTER TABLE `re_quotation_ads`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_qads_quotation` (`quotation_id`);
+
+--
+-- Indexes for table `re_quotation_services`
+--
+ALTER TABLE `re_quotation_services`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_qsvc_quotation` (`quotation_id`);
+
+--
+-- Indexes for table `re_quotation_status`
+--
+ALTER TABLE `re_quotation_status`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_quotation_status_client_txn` (`client_id`,`txn_id`),
   ADD KEY `idx_quotation_status_txn` (`txn_id`),
   ADD KEY `idx_quotation_status_status` (`status`);
 
 --
--- Indexes for table `requirement_submissions`
+-- Indexes for table `re_requirement_submissions`
 --
-ALTER TABLE `requirement_submissions`
+ALTER TABLE `re_requirement_submissions`
   ADD PRIMARY KEY (`id`),
   ADD KEY `client_id` (`client_id`),
   ADD KEY `link_id` (`link_id`);
 
 --
--- Indexes for table `requirement_submission_items`
+-- Indexes for table `re_requirement_submission_items`
 --
-ALTER TABLE `requirement_submission_items`
+ALTER TABLE `re_requirement_submission_items`
   ADD PRIMARY KEY (`id`),
   ADD KEY `submission_id` (`submission_id`);
 
 --
--- Indexes for table `revenue_engine_ads`
+-- Indexes for table `re_revenue_engine_ads`
 --
-ALTER TABLE `revenue_engine_ads`
+ALTER TABLE `re_revenue_engine_ads`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `revenue_engine_client_details`
+-- Indexes for table `re_revenue_engine_client_details`
 --
-ALTER TABLE `revenue_engine_client_details`
+ALTER TABLE `re_revenue_engine_client_details`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `revenue_engine_employees`
+-- Indexes for table `re_revenue_engine_employees`
 --
-ALTER TABLE `revenue_engine_employees`
+ALTER TABLE `re_revenue_engine_employees`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `services`
+-- Indexes for table `re_services`
 --
-ALTER TABLE `services`
+ALTER TABLE `re_services`
   ADD PRIMARY KEY (`service_id`);
 
 --
--- Indexes for table `service_progress`
+-- Indexes for table `re_service_progress`
 --
-ALTER TABLE `service_progress`
+ALTER TABLE `re_service_progress`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uniq_progress` (`client_id`,`txn_id`,`service_name`,`category_name`,`editing_type_name`);
 
 --
--- Indexes for table `teams`
+-- Indexes for table `re_teams`
 --
-ALTER TABLE `teams`
+ALTER TABLE `re_teams`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indexes for table `team_members`
+-- Indexes for table `re_team_members`
 --
-ALTER TABLE `team_members`
+ALTER TABLE `re_team_members`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uniq_team_employee` (`team_id`,`employee_id`),
   ADD KEY `employee_id` (`employee_id`);
 
 --
--- Indexes for table `workflow_payment_ledger`
+-- Indexes for table `re_webhook_inbox_log`
 --
-ALTER TABLE `workflow_payment_ledger`
+ALTER TABLE `re_webhook_inbox_log`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_in_idempotency` (`idempotency_key`);
+
+--
+-- Indexes for table `re_webhook_outbox`
+--
+ALTER TABLE `re_webhook_outbox`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_idempotency` (`idempotency_key`);
+
+--
+-- Indexes for table `re_workflow_payment_ledger`
+--
+ALTER TABLE `re_workflow_payment_ledger`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_txn_client` (`txn_id`,`client_id`),
   ADD KEY `idx_payment_date` (`payment_date`);
 
 --
--- Indexes for table `workflow_project_assignments`
+-- Indexes for table `re_workflow_project_assignments`
 --
-ALTER TABLE `workflow_project_assignments`
+ALTER TABLE `re_workflow_project_assignments`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_txn` (`txn_id`);
 
 --
--- Indexes for table `workflow_remarks`
+-- Indexes for table `re_workflow_remarks`
 --
-ALTER TABLE `workflow_remarks`
+ALTER TABLE `re_workflow_remarks`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_txn` (`txn_id`);
 
 --
--- Indexes for table `workflow_strategy`
+-- Indexes for table `re_workflow_strategy`
 --
-ALTER TABLE `workflow_strategy`
+ALTER TABLE `re_workflow_strategy`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_txn_service` (`txn_id`,`service_name`),
   ADD KEY `idx_txn` (`txn_id`),
   ADD KEY `idx_client` (`client_id`);
 
 --
--- Indexes for table `workflow_task_assignments`
+-- Indexes for table `re_workflow_task_assignments`
 --
-ALTER TABLE `workflow_task_assignments`
+ALTER TABLE `re_workflow_task_assignments`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_txn_task` (`txn_id`,`task_name`),
   ADD KEY `idx_txn` (`txn_id`),
@@ -1301,255 +1627,315 @@ ALTER TABLE `workflow_task_assignments`
 --
 
 --
--- AUTO_INCREMENT for table `addtional_service`
+-- AUTO_INCREMENT for table `message_notification`
 --
-ALTER TABLE `addtional_service`
+ALTER TABLE `message_notification`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_additional_services`
+--
+ALTER TABLE `re_additional_services`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_addtional_service`
+--
+ALTER TABLE `re_addtional_service`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `ads_campaign_details`
+-- AUTO_INCREMENT for table `re_ads_campaign_details`
 --
-ALTER TABLE `ads_campaign_details`
+ALTER TABLE `re_ads_campaign_details`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `ads_campaign_details_invoice`
+-- AUTO_INCREMENT for table `re_ads_campaign_details_invoice`
 --
-ALTER TABLE `ads_campaign_details_invoice`
+ALTER TABLE `re_ads_campaign_details_invoice`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `amount_remaining`
+-- AUTO_INCREMENT for table `re_amount_remaining`
 --
-ALTER TABLE `amount_remaining`
+ALTER TABLE `re_amount_remaining`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `assign_quotation`
+-- AUTO_INCREMENT for table `re_assign_quotation`
 --
-ALTER TABLE `assign_quotation`
+ALTER TABLE `re_assign_quotation`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `calculator_transactions`
+-- AUTO_INCREMENT for table `re_balance_proforma`
 --
-ALTER TABLE `calculator_transactions`
+ALTER TABLE `re_balance_proforma`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `categories`
+-- AUTO_INCREMENT for table `re_calculator_transactions`
 --
-ALTER TABLE `categories`
+ALTER TABLE `re_calculator_transactions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_categories`
+--
+ALTER TABLE `re_categories`
   MODIFY `category_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `client_requirement_links`
+-- AUTO_INCREMENT for table `re_client_requirement_links`
 --
-ALTER TABLE `client_requirement_links`
+ALTER TABLE `re_client_requirement_links`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `complimentary`
+-- AUTO_INCREMENT for table `re_complimentary`
 --
-ALTER TABLE `complimentary`
+ALTER TABLE `re_complimentary`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `complimentary_invoice`
+-- AUTO_INCREMENT for table `re_complimentary_invoice`
 --
-ALTER TABLE `complimentary_invoice`
+ALTER TABLE `re_complimentary_invoice`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `discount`
+-- AUTO_INCREMENT for table `re_discount`
 --
-ALTER TABLE `discount`
+ALTER TABLE `re_discount`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `discount_settings`
+-- AUTO_INCREMENT for table `re_discount_settings`
 --
-ALTER TABLE `discount_settings`
+ALTER TABLE `re_discount_settings`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `editing_types`
+-- AUTO_INCREMENT for table `re_editing_types`
 --
-ALTER TABLE `editing_types`
+ALTER TABLE `re_editing_types`
   MODIFY `editing_type_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `invoice`
+-- AUTO_INCREMENT for table `re_invoice`
 --
-ALTER TABLE `invoice`
+ALTER TABLE `re_invoice`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `invoice_client_notes`
+-- AUTO_INCREMENT for table `re_invoice_client_notes`
 --
-ALTER TABLE `invoice_client_notes`
+ALTER TABLE `re_invoice_client_notes`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `invoice_graphic`
+-- AUTO_INCREMENT for table `re_invoice_graphic`
 --
-ALTER TABLE `invoice_graphic`
+ALTER TABLE `re_invoice_graphic`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `invoice_notes_data`
+-- AUTO_INCREMENT for table `re_invoice_notes_data`
 --
-ALTER TABLE `invoice_notes_data`
+ALTER TABLE `re_invoice_notes_data`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `notes_bydefault`
+-- AUTO_INCREMENT for table `re_notes_bydefault`
 --
-ALTER TABLE `notes_bydefault`
+ALTER TABLE `re_notes_bydefault`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `notes_data`
+-- AUTO_INCREMENT for table `re_notes_data`
 --
-ALTER TABLE `notes_data`
+ALTER TABLE `re_notes_data`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `plans_notes`
+-- AUTO_INCREMENT for table `re_plans_notes`
 --
-ALTER TABLE `plans_notes`
+ALTER TABLE `re_plans_notes`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `plan_client_notes`
+-- AUTO_INCREMENT for table `re_plan_client_notes`
 --
-ALTER TABLE `plan_client_notes`
+ALTER TABLE `re_plan_client_notes`
   MODIFY `id` int(255) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `plan_data`
+-- AUTO_INCREMENT for table `re_plan_data`
 --
-ALTER TABLE `plan_data`
+ALTER TABLE `re_plan_data`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `plan_details`
+-- AUTO_INCREMENT for table `re_plan_details`
 --
-ALTER TABLE `plan_details`
+ALTER TABLE `re_plan_details`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `proposals`
+-- AUTO_INCREMENT for table `re_project_sync`
 --
-ALTER TABLE `proposals`
+ALTER TABLE `re_project_sync`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `proposal_payment_records`
+-- AUTO_INCREMENT for table `re_project_sync_tasks`
 --
-ALTER TABLE `proposal_payment_records`
+ALTER TABLE `re_project_sync_tasks`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `proposal_proforma`
+-- AUTO_INCREMENT for table `re_proposals`
 --
-ALTER TABLE `proposal_proforma`
+ALTER TABLE `re_proposals`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `public_access_logs`
+-- AUTO_INCREMENT for table `re_proposal_payment_records`
 --
-ALTER TABLE `public_access_logs`
+ALTER TABLE `re_proposal_payment_records`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `quotation_status`
+-- AUTO_INCREMENT for table `re_proposal_proforma`
 --
-ALTER TABLE `quotation_status`
+ALTER TABLE `re_proposal_proforma`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `requirement_submissions`
+-- AUTO_INCREMENT for table `re_public_access_logs`
 --
-ALTER TABLE `requirement_submissions`
+ALTER TABLE `re_public_access_logs`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `requirement_submission_items`
+-- AUTO_INCREMENT for table `re_quotation`
 --
-ALTER TABLE `requirement_submission_items`
+ALTER TABLE `re_quotation`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `revenue_engine_ads`
+-- AUTO_INCREMENT for table `re_quotation_ads`
 --
-ALTER TABLE `revenue_engine_ads`
+ALTER TABLE `re_quotation_ads`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `revenue_engine_client_details`
+-- AUTO_INCREMENT for table `re_quotation_services`
 --
-ALTER TABLE `revenue_engine_client_details`
+ALTER TABLE `re_quotation_services`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_quotation_status`
+--
+ALTER TABLE `re_quotation_status`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_requirement_submissions`
+--
+ALTER TABLE `re_requirement_submissions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_requirement_submission_items`
+--
+ALTER TABLE `re_requirement_submission_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_revenue_engine_ads`
+--
+ALTER TABLE `re_revenue_engine_ads`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_revenue_engine_client_details`
+--
+ALTER TABLE `re_revenue_engine_client_details`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=266;
 
 --
--- AUTO_INCREMENT for table `revenue_engine_employees`
+-- AUTO_INCREMENT for table `re_revenue_engine_employees`
 --
-ALTER TABLE `revenue_engine_employees`
+ALTER TABLE `re_revenue_engine_employees`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `services`
+-- AUTO_INCREMENT for table `re_services`
 --
-ALTER TABLE `services`
+ALTER TABLE `re_services`
   MODIFY `service_id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `service_progress`
+-- AUTO_INCREMENT for table `re_service_progress`
 --
-ALTER TABLE `service_progress`
+ALTER TABLE `re_service_progress`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `teams`
+-- AUTO_INCREMENT for table `re_teams`
 --
-ALTER TABLE `teams`
+ALTER TABLE `re_teams`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `team_members`
+-- AUTO_INCREMENT for table `re_team_members`
 --
-ALTER TABLE `team_members`
+ALTER TABLE `re_team_members`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `workflow_payment_ledger`
+-- AUTO_INCREMENT for table `re_webhook_inbox_log`
 --
-ALTER TABLE `workflow_payment_ledger`
+ALTER TABLE `re_webhook_inbox_log`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `workflow_project_assignments`
+-- AUTO_INCREMENT for table `re_webhook_outbox`
 --
-ALTER TABLE `workflow_project_assignments`
+ALTER TABLE `re_webhook_outbox`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `workflow_remarks`
+-- AUTO_INCREMENT for table `re_workflow_payment_ledger`
 --
-ALTER TABLE `workflow_remarks`
+ALTER TABLE `re_workflow_payment_ledger`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `workflow_strategy`
+-- AUTO_INCREMENT for table `re_workflow_project_assignments`
 --
-ALTER TABLE `workflow_strategy`
+ALTER TABLE `re_workflow_project_assignments`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `workflow_task_assignments`
+-- AUTO_INCREMENT for table `re_workflow_remarks`
 --
-ALTER TABLE `workflow_task_assignments`
+ALTER TABLE `re_workflow_remarks`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_workflow_strategy`
+--
+ALTER TABLE `re_workflow_strategy`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `re_workflow_task_assignments`
+--
+ALTER TABLE `re_workflow_task_assignments`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
@@ -1557,89 +1943,114 @@ ALTER TABLE `workflow_task_assignments`
 --
 
 --
--- Constraints for table `amount_remaining`
+-- Constraints for table `re_amount_remaining`
 --
-ALTER TABLE `amount_remaining`
-  ADD CONSTRAINT `amount_remaining_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `revenue_engine_client_details` (`id`);
+ALTER TABLE `re_amount_remaining`
+  ADD CONSTRAINT `re_amount_remaining_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `re_revenue_engine_client_details` (`id`);
 
 --
--- Constraints for table `assign_quotation`
+-- Constraints for table `re_assign_quotation`
 --
-ALTER TABLE `assign_quotation`
-  ADD CONSTRAINT `fk_aq_client` FOREIGN KEY (`client_id`) REFERENCES `revenue_engine_client_details` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_aq_user` FOREIGN KEY (`user_id`) REFERENCES `revenue_engine_employees` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_assign_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `re_assign_quotation`
+  ADD CONSTRAINT `fk_aq_client` FOREIGN KEY (`client_id`) REFERENCES `re_revenue_engine_client_details` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_aq_user` FOREIGN KEY (`user_id`) REFERENCES `re_revenue_engine_employees` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_assign_team` FOREIGN KEY (`team_id`) REFERENCES `re_teams` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
--- Constraints for table `categories`
+-- Constraints for table `re_categories`
 --
-ALTER TABLE `categories`
-  ADD CONSTRAINT `categories_ibfk_1` FOREIGN KEY (`service_id`) REFERENCES `services` (`service_id`) ON DELETE CASCADE;
+ALTER TABLE `re_categories`
+  ADD CONSTRAINT `re_categories_ibfk_1` FOREIGN KEY (`service_id`) REFERENCES `re_services` (`service_id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `client_requirement_links`
+-- Constraints for table `re_client_requirement_links`
 --
-ALTER TABLE `client_requirement_links`
-  ADD CONSTRAINT `client_requirement_links_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `revenue_engine_client_details` (`id`);
+ALTER TABLE `re_client_requirement_links`
+  ADD CONSTRAINT `re_client_requirement_links_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `re_revenue_engine_client_details` (`id`);
 
 --
--- Constraints for table `editing_types`
+-- Constraints for table `re_editing_types`
 --
-ALTER TABLE `editing_types`
-  ADD CONSTRAINT `editing_types_ibfk_1` FOREIGN KEY (`service_id`) REFERENCES `services` (`service_id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `editing_types_ibfk_2` FOREIGN KEY (`category_id`) REFERENCES `categories` (`category_id`) ON DELETE CASCADE;
+ALTER TABLE `re_editing_types`
+  ADD CONSTRAINT `re_editing_types_ibfk_1` FOREIGN KEY (`service_id`) REFERENCES `re_services` (`service_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `re_editing_types_ibfk_2` FOREIGN KEY (`category_id`) REFERENCES `re_categories` (`category_id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `invoice`
+-- Constraints for table `re_invoice`
 --
-ALTER TABLE `invoice`
-  ADD CONSTRAINT `fk_invoice_proforma_id` FOREIGN KEY (`proforma_id`) REFERENCES `proposal_proforma` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_invoice_proposal_id` FOREIGN KEY (`proposal_id`) REFERENCES `proposals` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE `re_invoice`
+  ADD CONSTRAINT `fk_invoice_proforma_id` FOREIGN KEY (`proforma_id`) REFERENCES `re_proposal_proforma` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_invoice_proposal_id` FOREIGN KEY (`proposal_id`) REFERENCES `re_proposals` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
--- Constraints for table `plan_client_notes`
+-- Constraints for table `re_plan_client_notes`
 --
-ALTER TABLE `plan_client_notes`
-  ADD CONSTRAINT `plan_client_notes_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `revenue_engine_client_details` (`id`);
+ALTER TABLE `re_plan_client_notes`
+  ADD CONSTRAINT `re_plan_client_notes_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `re_revenue_engine_client_details` (`id`);
 
 --
--- Constraints for table `proposals`
+-- Constraints for table `re_project_sync`
 --
-ALTER TABLE `proposals`
-  ADD CONSTRAINT `fk_proposal_client` FOREIGN KEY (`client_id`) REFERENCES `revenue_engine_client_details` (`id`) ON DELETE CASCADE;
+ALTER TABLE `re_project_sync`
+  ADD CONSTRAINT `fk_rps_employee` FOREIGN KEY (`assigned_by_employee_id`) REFERENCES `re_revenue_engine_employees` (`id`),
+  ADD CONSTRAINT `fk_rps_proforma` FOREIGN KEY (`proforma_id`) REFERENCES `re_proposal_proforma` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `proposal_payment_records`
+-- Constraints for table `re_project_sync_tasks`
 --
-ALTER TABLE `proposal_payment_records`
-  ADD CONSTRAINT `proposal_payment_records_ibfk_1` FOREIGN KEY (`proforma_id`) REFERENCES `proposal_proforma` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `proposal_payment_records_ibfk_2` FOREIGN KEY (`proposal_id`) REFERENCES `proposals` (`id`) ON DELETE CASCADE;
+ALTER TABLE `re_project_sync_tasks`
+  ADD CONSTRAINT `fk_rpst_project_sync` FOREIGN KEY (`project_sync_id`) REFERENCES `re_project_sync` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `proposal_proforma`
+-- Constraints for table `re_proposals`
 --
-ALTER TABLE `proposal_proforma`
-  ADD CONSTRAINT `proposal_proforma_ibfk_1` FOREIGN KEY (`proposal_id`) REFERENCES `proposals` (`id`) ON DELETE CASCADE;
+ALTER TABLE `re_proposals`
+  ADD CONSTRAINT `fk_proposal_client` FOREIGN KEY (`client_id`) REFERENCES `re_revenue_engine_client_details` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `requirement_submissions`
+-- Constraints for table `re_proposal_payment_records`
 --
-ALTER TABLE `requirement_submissions`
-  ADD CONSTRAINT `fk_submissions_link` FOREIGN KEY (`link_id`) REFERENCES `client_requirement_links` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `requirement_submissions_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `revenue_engine_client_details` (`id`);
+ALTER TABLE `re_proposal_payment_records`
+  ADD CONSTRAINT `re_proposal_payment_records_ibfk_1` FOREIGN KEY (`proforma_id`) REFERENCES `re_proposal_proforma` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `re_proposal_payment_records_ibfk_2` FOREIGN KEY (`proposal_id`) REFERENCES `re_proposals` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `requirement_submission_items`
+-- Constraints for table `re_proposal_proforma`
 --
-ALTER TABLE `requirement_submission_items`
-  ADD CONSTRAINT `requirement_submission_items_ibfk_1` FOREIGN KEY (`submission_id`) REFERENCES `requirement_submissions` (`id`) ON DELETE CASCADE;
+ALTER TABLE `re_proposal_proforma`
+  ADD CONSTRAINT `re_proposal_proforma_ibfk_1` FOREIGN KEY (`proposal_id`) REFERENCES `re_proposals` (`id`) ON DELETE CASCADE;
 
 --
--- Constraints for table `team_members`
+-- Constraints for table `re_quotation_ads`
 --
-ALTER TABLE `team_members`
-  ADD CONSTRAINT `team_members_ibfk_1` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `team_members_ibfk_2` FOREIGN KEY (`employee_id`) REFERENCES `revenue_engine_employees` (`id`);
+ALTER TABLE `re_quotation_ads`
+  ADD CONSTRAINT `fk_qads_quotation` FOREIGN KEY (`quotation_id`) REFERENCES `re_quotation` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `re_quotation_services`
+--
+ALTER TABLE `re_quotation_services`
+  ADD CONSTRAINT `fk_qsvc_quotation` FOREIGN KEY (`quotation_id`) REFERENCES `re_quotation` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `re_requirement_submissions`
+--
+ALTER TABLE `re_requirement_submissions`
+  ADD CONSTRAINT `fk_submissions_link` FOREIGN KEY (`link_id`) REFERENCES `re_client_requirement_links` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `re_requirement_submissions_ibfk_1` FOREIGN KEY (`client_id`) REFERENCES `re_revenue_engine_client_details` (`id`);
+
+--
+-- Constraints for table `re_requirement_submission_items`
+--
+ALTER TABLE `re_requirement_submission_items`
+  ADD CONSTRAINT `re_requirement_submission_items_ibfk_1` FOREIGN KEY (`submission_id`) REFERENCES `re_requirement_submissions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `re_team_members`
+--
+ALTER TABLE `re_team_members`
+  ADD CONSTRAINT `re_team_members_ibfk_1` FOREIGN KEY (`team_id`) REFERENCES `re_teams` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `re_team_members_ibfk_2` FOREIGN KEY (`employee_id`) REFERENCES `re_revenue_engine_employees` (`id`);
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

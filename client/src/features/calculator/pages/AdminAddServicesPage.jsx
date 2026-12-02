@@ -10,9 +10,11 @@ import {
   ChevronDown,
   Layers,
   Package,
+  Pencil,
   Plus,
   Sparkles,
   Trash2,
+  Unlink,
   FolderPlus,
 } from "lucide-react";
 import API_BASE_URL from "../../../config/apiBaseUrl";
@@ -38,14 +40,20 @@ export default function AdminAddServicesPage() {
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [categories, setCategories] = useState([]);
 
-  // Card 2: Dedicated Additional Services state
+  // Card 2: Dedicated Additional Services state (Master Catalog + Service Assignments)
+  const [addonTab, setAddonTab] = useState("assign"); // "assign" | "masters"
+  const [masterAddons, setMasterAddons] = useState([]);
+  const [selectedMasterId, setSelectedMasterId] = useState("");
+  const [editingMasterId, setEditingMasterId] = useState(null);
+  const [masterName, setMasterName] = useState("");
+  const [masterAmount, setMasterAmount] = useState("");
+  const [isSavingMaster, setIsSavingMaster] = useState(false);
+
   const [addonServiceId, setAddonServiceId] = useState("");
   const [addonCategories, setAddonCategories] = useState([]);
   const [addonCategoryId, setAddonCategoryId] = useState("");
   const [addonCategoryName, setAddonCategoryName] = useState("");
   const [additionalServices, setAdditionalServices] = useState([]);
-  const [addonName, setAddonName] = useState("");
-  const [addonAmount, setAddonAmount] = useState("");
   const [isSavingAddon, setIsSavingAddon] = useState(false);
 
   const [isSavingServiceCategory, setIsSavingServiceCategory] = useState(false);
@@ -181,7 +189,25 @@ export default function AdminAddServicesPage() {
     }
   };
 
+  const fetchMasterAddons = async () => {
+    try {
+      const res = await axios.get(`${baseURL}/auth/api/re_calculator/additional-service-masters`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.data.status === "Success") {
+        const list = res.data.data || [];
+        setMasterAddons(list);
+        if (list.length > 0 && !selectedMasterId) {
+          setSelectedMasterId(String(list[0].id));
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching master additional services", err);
+    }
+  };
+
   useEffect(() => {
+    fetchMasterAddons();
     fetchServices().then((list) => {
       if (list && list.length > 0 && !selectedServiceId) {
         setSelectedServiceId(list[0].service_id);
@@ -210,6 +236,118 @@ export default function AdminAddServicesPage() {
     fetchAdditionalServices(serviceId);
   };
 
+  const handleSaveMasterAddon = async () => {
+    if (!masterName.trim() || masterAmount === "") {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation",
+        text: "Additional service name and amount are required.",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+      return;
+    }
+
+    setIsSavingMaster(true);
+    try {
+      if (editingMasterId) {
+        const res = await axios.put(
+          `${baseURL}/auth/api/re_calculator/additional-service-masters/${editingMasterId}`,
+          {
+            additional_service_name: masterName.trim(),
+            amount: parseFloat(masterAmount) || 0,
+          },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res.data.status === "Success") {
+          Swal.fire({
+            icon: "success",
+            title: "Updated!",
+            text: "Master additional service updated & synced across all assignments.",
+            timer: 1200,
+            showConfirmButton: false,
+          });
+        }
+      } else {
+        const res = await axios.post(
+          `${baseURL}/auth/api/re_calculator/additional-service-masters`,
+          {
+            additional_service_name: masterName.trim(),
+            amount: parseFloat(masterAmount) || 0,
+          },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res.data.status === "Success") {
+          Swal.fire({
+            icon: "success",
+            title: "Created!",
+            text: "Master additional service created. You can now assign it to any service & category.",
+            timer: 1200,
+            showConfirmButton: false,
+          });
+          if (res.data.data?.id) {
+            setSelectedMasterId(String(res.data.data.id));
+          }
+        }
+      }
+      setEditingMasterId(null);
+      setMasterName("");
+      setMasterAmount("");
+      await fetchMasterAddons();
+      if (addonServiceId) fetchAdditionalServices(addonServiceId);
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Failed",
+        text: err.response?.data?.message || "Failed to save master additional service.",
+      });
+    } finally {
+      setIsSavingMaster(false);
+    }
+  };
+
+  const handleDeleteMasterAddon = async (master) => {
+    const confirm = await Swal.fire({
+      title: `Delete "${master.additional_service_name}"?`,
+      text: "This will permanently delete this additional service from ALL services & categories where it is assigned.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#e11d48",
+      confirmButtonText: "Yes, delete everywhere",
+    });
+    if (!confirm.isConfirmed) return;
+
+    try {
+      await axios.delete(
+        `${baseURL}/auth/api/re_calculator/additional-service-masters/${master.id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      Swal.fire({
+        icon: "success",
+        title: "Deleted Everywhere!",
+        text: "Master additional service and all its assignments were removed.",
+        timer: 1200,
+        showConfirmButton: false,
+      });
+      if (String(selectedMasterId) === String(master.id)) {
+        setSelectedMasterId("");
+      }
+      if (String(editingMasterId) === String(master.id)) {
+        setEditingMasterId(null);
+        setMasterName("");
+        setMasterAmount("");
+      }
+      await fetchMasterAddons();
+      if (addonServiceId) fetchAdditionalServices(addonServiceId);
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: err.response?.data?.message || "Failed to delete master additional service.",
+      });
+    }
+  };
+
   const handleSaveAdditionalService = async () => {
     if (!addonServiceId) {
       Swal.fire({
@@ -231,12 +369,12 @@ export default function AdminAddServicesPage() {
       });
       return;
     }
-    if (!addonName.trim() || addonAmount === "") {
+    if (!selectedMasterId) {
       Swal.fire({
         icon: "warning",
-        title: "Validation",
-        text: "Additional service name and amount are required.",
-        timer: 1500,
+        title: "Select Additional Service",
+        text: "Please select a master additional service (or create one in Manage Master Addons).",
+        timer: 1800,
         showConfirmButton: false,
       });
       return;
@@ -247,11 +385,10 @@ export default function AdminAddServicesPage() {
       const res = await axios.post(
         `${baseURL}/auth/api/re_calculator/addAdditionalService`,
         {
+          master_id: Number(selectedMasterId),
           service_id: addonServiceId,
           category_id: addonCategoryId,
           category_name: addonCategoryName,
-          additional_service_name: addonName.trim(),
-          amount: parseFloat(addonAmount) || 0,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -259,20 +396,19 @@ export default function AdminAddServicesPage() {
       if (res.data.status === "Success") {
         Swal.fire({
           icon: "success",
-          title: "Saved!",
-          text: "Additional service added successfully.",
+          title: "Assigned!",
+          text: "Additional service assigned successfully.",
           timer: 1000,
           showConfirmButton: false,
         });
-        setAddonName("");
-        setAddonAmount("");
         fetchAdditionalServices(addonServiceId);
+        fetchMasterAddons();
       }
     } catch (err) {
       Swal.fire({
         icon: "error",
         title: "Failed",
-        text: err.response?.data?.message || "Failed to save additional service.",
+        text: err.response?.data?.message || "Failed to assign additional service.",
       });
     } finally {
       setIsSavingAddon(false);
@@ -281,12 +417,12 @@ export default function AdminAddServicesPage() {
 
   const handleDeleteAdditionalService = async (addonId) => {
     const confirm = await Swal.fire({
-      title: "Delete Additional Service?",
-      text: "Are you sure you want to delete this additional service?",
+      title: "Unassign Additional Service?",
+      text: "Remove this additional service from this service/category? (The master addon will remain reusable.)",
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#e11d48",
-      confirmButtonText: "Yes, delete",
+      confirmButtonText: "Yes, unassign",
     });
     if (!confirm.isConfirmed) return;
 
@@ -297,17 +433,18 @@ export default function AdminAddServicesPage() {
       );
       Swal.fire({
         icon: "success",
-        title: "Deleted!",
-        text: "Additional service deleted.",
+        title: "Unassigned!",
+        text: "Additional service removed from this service/category.",
         timer: 1000,
         showConfirmButton: false,
       });
       fetchAdditionalServices(addonServiceId);
+      fetchMasterAddons();
     } catch (err) {
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: "Failed to delete additional service.",
+        text: "Failed to unassign additional service.",
       });
     }
   };
@@ -940,173 +1077,312 @@ export default function AdminAddServicesPage() {
         {/* ============================================================== */}
         <article className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white/90 dark:bg-slate-900/60 p-4 sm:p-6 shadow-xl flex flex-col justify-between">
           <div>
-            <div className="mb-5 flex items-center justify-between border-b border-gray-200 dark:border-white/10 pb-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 dark:border-white/10 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="rounded-xl bg-gradient-to-br from-amber-400/20 to-yellow-500/20 border border-amber-400/30 p-2 text-amber-500 dark:text-amber-400">
                   <Sparkles className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.15em] text-amber-600 dark:text-amber-400 font-bold">Step 2</p>
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white">Add Additional Service</h3>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">Additional Services</h3>
                 </div>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 font-semibold">
-                {additionalServices.length} {additionalServices.length === 1 ? "Addon" : "Addons"}
-              </span>
+              <div className="flex items-center rounded-xl bg-gray-100 dark:bg-slate-800 p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setAddonTab("assign")}
+                  className={`px-3 py-1.5 rounded-lg transition ${
+                    addonTab === "assign"
+                      ? "bg-amber-500 text-slate-950 shadow-sm"
+                      : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
+                  }`}
+                >
+                  Assign ({additionalServices.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddonTab("masters")}
+                  className={`px-3 py-1.5 rounded-lg transition ${
+                    addonTab === "masters"
+                      ? "bg-amber-500 text-slate-950 shadow-sm"
+                      : "text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
+                  }`}
+                >
+                  Master Catalog ({masterAddons.length})
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-4">
-              {/* Select Service Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Select Service for Additional Service <span className="text-red-500">*</span>
-                </label>
-                <select
-                  className={inputClassName}
-                  value={addonServiceId}
-                  onChange={(e) => handleSelectAddonService(e.target.value)}
-                >
-                  <option value="">-- Choose Service for Additional Services --</option>
-                  {services.map((service) => (
-                    <option key={service.service_id} value={service.service_id}>
-                      {service.service_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Select Category Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Select Category for Additional Service <span className="text-red-500">*</span>
-                </label>
-                <select
-                  className={`${inputClassName} disabled:opacity-50`}
-                  value={addonCategoryId}
-                  disabled={!addonServiceId || addonCategories.length === 0}
-                  onChange={(e) => {
-                    const catId = e.target.value;
-                    setAddonCategoryId(catId);
-                    const catObj = addonCategories.find((c) => String(c.category_id) === String(catId));
-                    setAddonCategoryName(catObj ? catObj.category_name : "");
-                  }}
-                >
-                  <option value="">
-                    {addonCategories.length === 0
-                      ? "-- No Categories Found for this Service --"
-                      : "-- Choose Category --"}
-                  </option>
-                  {addonCategories.map((cat) => (
-                    <option key={cat.category_id} value={cat.category_id}>
-                      {cat.category_name}
-                    </option>
-                  ))}
-                </select>
-                {addonServiceId && addonCategories.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-600 dark:text-amber-400 font-medium">
-                    * This service has no categories yet. Please create a category first in Card 1.
-                  </p>
-                )}
-              </div>
-
-              {/* Additional Service Name Input */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Additional Service Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={addonName}
-                  onChange={(e) => setAddonName(e.target.value)}
-                  placeholder="e.g. Website Maintenance, Domain & Server, Logo Design"
-                  disabled={!addonServiceId || !addonCategoryId}
-                  className={`${inputClassName} disabled:opacity-50`}
-                />
-              </div>
-
-              {/* Additional Service Amount Input */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Additional Service Amount (₹) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  value={addonAmount}
-                  onChange={(e) => setAddonAmount(e.target.value)}
-                  placeholder="Enter addon amount in ₹ (e.g. 2000)"
-                  disabled={!addonServiceId || !addonCategoryId}
-                  className={`${inputClassName} disabled:opacity-50`}
-                />
-              </div>
-
-              {/* Save Additional Service Button */}
-              <button
-                type="button"
-                onClick={handleSaveAdditionalService}
-                disabled={isSavingAddon || !addonServiceId || !addonCategoryId}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-amber-500/20"
-              >
-                {isSavingAddon ? (
-                  <span>Saving Additional Service...</span>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" />
-                    Save Additional Service
-                  </>
-                )}
-              </button>
-
-              {/* Saved Additional Services for this service */}
-              <div className="pt-2">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
-                    Configured Add-ons for "{addonServiceName}"
-                  </span>
+            {addonTab === "masters" ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    Additional Service Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={masterName}
+                    onChange={(e) => setMasterName(e.target.value)}
+                    placeholder="e.g. Social Media Growth & Content Management"
+                    className={inputClassName}
+                  />
                 </div>
 
-                {additionalServices.length > 0 ? (
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                    {additionalServices.map((ad) => (
-                      <div
-                        key={ad.id}
-                        className="flex items-center justify-between rounded-xl border border-amber-500/25 bg-amber-50/70 dark:bg-amber-500/5 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 transition hover:bg-amber-100/70 dark:hover:bg-amber-500/10"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
-                          <div>
-                            <span className="font-semibold text-gray-900 dark:text-white">{ad.additional_service_name}</span>
-                            {ad.category_name && (
-                              <span className="ml-2 text-[10px] text-amber-800 dark:text-amber-300/90 bg-amber-500/15 border border-amber-500/25 px-1.5 py-0.5 rounded font-medium">
-                                {ad.category_name}
-                              </span>
-                            )}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    Amount (₹) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    value={masterAmount}
+                    onChange={(e) => setMasterAmount(e.target.value)}
+                    placeholder="Enter addon amount in ₹ (e.g. 300)"
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveMasterAddon}
+                    disabled={isSavingMaster}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-amber-500/20"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {isSavingMaster
+                      ? "Saving..."
+                      : editingMasterId
+                      ? "Update Master Addon (Syncs Everywhere)"
+                      : "Create Master Additional Service"}
+                  </button>
+                  {editingMasterId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingMasterId(null);
+                        setMasterName("");
+                        setMasterAmount("");
+                      }}
+                      className="rounded-xl border border-gray-300 dark:border-white/15 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+
+                <div className="pt-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
+                      Master Additional Services ({masterAddons.length})
+                    </span>
+                  </div>
+                  {masterAddons.length > 0 ? (
+                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      {masterAddons.map((m) => (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between rounded-xl border border-amber-500/25 bg-amber-50/70 dark:bg-amber-500/5 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+                        >
+                          <div className="min-w-0 pr-2">
+                            <span className="font-semibold text-gray-900 dark:text-white break-words">
+                              {m.additional_service_name}
+                            </span>
+                            <span className="ml-2 text-[10px] text-slate-600 dark:text-slate-300 bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded font-medium">
+                              {Number(m.assignment_count || 0)} assigned
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-bold text-amber-700 dark:text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-lg">
+                              ₹{parseFloat(m.amount).toLocaleString("en-IN")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMasterId(m.id);
+                                setMasterName(m.additional_service_name);
+                                setMasterAmount(String(m.amount));
+                              }}
+                              className="p-1 rounded-md text-gray-500 hover:text-amber-600 hover:bg-amber-500/10 dark:text-slate-400 dark:hover:text-amber-400 transition"
+                              title="Edit master addon (updates all assignments)"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMasterAddon(m)}
+                              className="p-1 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-500/10 dark:text-slate-400 dark:hover:text-red-400 transition"
+                              title="Delete master addon everywhere"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-bold text-amber-700 dark:text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-lg">
-                            ₹{parseFloat(ad.amount).toLocaleString("en-IN")}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAdditionalService(ad.id)}
-                            className="p-1 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-500/10 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-500/20 transition"
-                            title="Delete this additional service"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-slate-950/40 p-4 text-center text-xs text-gray-500 dark:text-slate-400">
-                    {addonServiceId
-                      ? "No additional services added yet for this service. Fill the form above to add one."
-                      : "Please select a service above to view or add its additional services."}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-slate-950/40 p-4 text-center text-xs text-gray-500 dark:text-slate-400">
+                      No master additional services created yet. Create one above to reuse across services!
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Select Service Dropdown */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    Select Service <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    className={inputClassName}
+                    value={addonServiceId}
+                    onChange={(e) => handleSelectAddonService(e.target.value)}
+                  >
+                    <option value="">-- Choose Service for Additional Services --</option>
+                    {services.map((service) => (
+                      <option key={service.service_id} value={service.service_id}>
+                        {service.service_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Select Category Dropdown */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                    Select Category <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    className={`${inputClassName} disabled:opacity-50`}
+                    value={addonCategoryId}
+                    disabled={!addonServiceId || addonCategories.length === 0}
+                    onChange={(e) => {
+                      const catId = e.target.value;
+                      setAddonCategoryId(catId);
+                      const catObj = addonCategories.find((c) => String(c.category_id) === String(catId));
+                      setAddonCategoryName(catObj ? catObj.category_name : "");
+                    }}
+                  >
+                    <option value="">
+                      {addonCategories.length === 0
+                        ? "-- No Categories Found for this Service --"
+                        : "-- Choose Category --"}
+                    </option>
+                    {addonCategories.map((cat) => (
+                      <option key={cat.category_id} value={cat.category_id}>
+                        {cat.category_name}
+                      </option>
+                    ))}
+                  </select>
+                  {addonServiceId && addonCategories.length === 0 && (
+                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400 font-medium">
+                      * This service has no categories yet. Please create a category first in Card 1.
+                    </p>
+                  )}
+                </div>
+
+                {/* Select Master Additional Service Dropdown */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
+                      Select Additional Service <span className="text-red-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setAddonTab("masters")}
+                      className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+                    >
+                      + Create / Manage Master
+                    </button>
+                  </div>
+                  <select
+                    value={selectedMasterId}
+                    onChange={(e) => setSelectedMasterId(e.target.value)}
+                    disabled={!addonServiceId || !addonCategoryId || masterAddons.length === 0}
+                    className={`${inputClassName} disabled:opacity-50`}
+                  >
+                    <option value="">
+                      {masterAddons.length === 0
+                        ? "-- Create a Master Addon first --"
+                        : "-- Choose Additional Service --"}
+                    </option>
+                    {masterAddons.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.additional_service_name} — ₹{parseFloat(m.amount).toLocaleString("en-IN")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Assign Additional Service Button */}
+                <button
+                  type="button"
+                  onClick={handleSaveAdditionalService}
+                  disabled={isSavingAddon || !addonServiceId || !addonCategoryId || !selectedMasterId}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-amber-500/20"
+                >
+                  {isSavingAddon ? (
+                    <span>Assigning Additional Service...</span>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" />
+                      Assign Additional Service
+                    </>
+                  )}
+                </button>
+
+                {/* Saved Additional Services for this service */}
+                <div className="pt-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider">
+                      Configured Add-ons for "{addonServiceName}"
+                    </span>
+                  </div>
+
+                  {additionalServices.length > 0 ? (
+                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                      {additionalServices.map((ad) => (
+                        <div
+                          key={ad.id}
+                          className="flex items-center justify-between rounded-xl border border-amber-500/25 bg-amber-50/70 dark:bg-amber-500/5 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 transition hover:bg-amber-100/70 dark:hover:bg-amber-500/10"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                            <div>
+                              <span className="font-semibold text-gray-900 dark:text-white">{ad.additional_service_name}</span>
+                              {ad.category_name && (
+                                <span className="ml-2 text-[10px] text-amber-800 dark:text-amber-300/90 bg-amber-500/15 border border-amber-500/25 px-1.5 py-0.5 rounded font-medium">
+                                  {ad.category_name}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-bold text-amber-700 dark:text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-lg">
+                              ₹{parseFloat(ad.amount).toLocaleString("en-IN")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAdditionalService(ad.id)}
+                              className="p-1 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-500/10 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-500/20 transition"
+                              title="Unassign from this service/category"
+                            >
+                              <Unlink className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-slate-950/40 p-4 text-center text-xs text-gray-500 dark:text-slate-400">
+                      {addonServiceId
+                        ? "No additional services assigned yet for this service."
+                        : "Please select a service above to view or assign additional services."}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </article>
       </section>

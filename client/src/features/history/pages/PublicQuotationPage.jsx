@@ -2,6 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import API_BASE_URL from "../../../config/apiBaseUrl";
 import { computeQuotationPricing } from "../../invoices/utils/quotationPricing";
+import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
+import {
+  consolidateMasterAddons,
+  hasMasterAddonId,
+} from "../../../utils/additionalServicesConsolidation";
 
 const money = (value) => {
   const amount = Number(value || 0);
@@ -185,7 +190,9 @@ export default function PublicQuotationPage() {
                             <td className="py-2 pr-3">{categoryDisplay}</td>
                             <td className="py-2 pr-3 text-right">{row.quantity || 1}</td>
                           </tr>
-                          {addons.map((addon, aIdx) => {
+                          {addons
+                            .filter((addon) => !hasMasterAddonId(addon))
+                            .map((addon, aIdx) => {
                             const addonName = addon.name || addon.additional_service_name || "Additional Service";
                             const parentName = row.service_name || "Service";
                             const addonQty = Number(addon.quantity) || row.quantity || 1;
@@ -205,6 +212,21 @@ export default function PublicQuotationPage() {
               </div>
             )}
           </div>
+
+          <ConsolidatedAdditionalServicesTable
+            consolidatedAddons={consolidateMasterAddons(
+              displayServices.map((row) => ({
+                serviceName: row.service_name,
+                categoryName:
+                  row.category_name && row.category_name !== "-"
+                    ? row.category_name
+                    : "",
+                quantity: row.quantity || 1,
+                additional_services: row.additional_services,
+              }))
+            )}
+            showPricing={false}
+          />
 
           {compServices.length > 0 && (
             <div>

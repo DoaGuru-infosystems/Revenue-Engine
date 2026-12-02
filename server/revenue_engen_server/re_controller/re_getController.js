@@ -219,6 +219,7 @@ exports.getAllServiceDatas = (req, res) => {
             categories: [],
             additional_services: serviceAddons.map((a) => ({
               id: a.id,
+              master_id: a.master_id ?? null,
               service_id: a.service_id,
               name: a.additional_service_name,
               additional_service_name: a.additional_service_name,
@@ -248,6 +249,7 @@ exports.getAllServiceDatas = (req, res) => {
             editing_types: [],
             additional_services: categoryAddons.map((a) => ({
               id: a.id,
+              master_id: a.master_id ?? null,
               service_id: a.service_id,
               category_id: a.category_id,
               category_name: a.category_name,
