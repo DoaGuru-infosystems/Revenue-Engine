@@ -3,7 +3,6 @@ import { inrToWords } from "../../../utils/inrToWords";
 
 export default function QuotationSummaryRightSide({
   graphicTotal = 0,
-  selecteddiscount = null,
   discountAmount = 0,
   adjustmentAmount = 0,
   previousBalanceAmount = 0,
@@ -31,10 +30,10 @@ export default function QuotationSummaryRightSide({
 
   return (
     <div className="w-1/2 pl-5 print:pl-3 border-l border-gray-200">
-      <div className="space-y-1 print:space-y-0 text-xs print:text-[11px] text-gray-700">
+      <div className="space-y-1.5 print:space-y-0.5 text-xs print:text-[11px] text-gray-700">
         {showTopSubtotal && (
-          <div className="flex justify-between items-center text-gray-600 py-0.5">
-            <span>Subtotal</span>
+          <div className="flex justify-between items-center text-gray-600 py-0.5 px-1.5">
+            <span className="font-medium text-gray-600">Subtotal</span>
             <span className="font-semibold text-gray-900">
               ₹{graphicTotal.toLocaleString("en-IN")}
             </span>
@@ -42,27 +41,43 @@ export default function QuotationSummaryRightSide({
         )}
 
         {discountAmount > 0 && (
-          <div className="flex justify-between items-center text-red-600 font-semibold py-0.5">
-            <span>
-              Discount (
-              {selecteddiscount?.discount_type === "percent"
-                ? `${selecteddiscount?.discount_per}%`
-                : `₹${selecteddiscount?.discount_amt}`}
-              )
+          <div
+            style={{
+              backgroundColor: "#FFF1F2",
+              color: "#BE123C",
+              borderColor: "#FECDD3",
+              printColorAdjust: "exact",
+              WebkitPrintColorAdjust: "exact",
+            }}
+            className="flex justify-between items-center font-bold py-1 px-2 rounded border"
+          >
+            <span style={{ color: "#BE123C" }}>Discount</span>
+            <span style={{ color: "#BE123C" }}>
+              -₹{discountAmount.toLocaleString("en-IN")}
             </span>
-            <span>-₹{discountAmount.toLocaleString("en-IN")}</span>
           </div>
         )}
 
         {adjustmentAmount > 0 && (
-          <div className="flex justify-between items-center text-purple-700 font-semibold py-0.5">
+          <div
+            style={{
+              backgroundColor: "#FAF5FF",
+              color: "#7E22CE",
+              borderColor: "#E9D5FF",
+              printColorAdjust: "exact",
+              WebkitPrintColorAdjust: "exact",
+            }}
+            className="flex justify-between items-center font-semibold py-1 px-2 rounded border"
+          >
             <span>Adjustment</span>
             <span>-₹{adjustmentAmount.toLocaleString("en-IN")}</span>
           </div>
         )}
 
-        <div className="flex justify-between items-center text-gray-600 py-0.5">
-          <span>{previousBalanceAmount > 0 ? "Taxable Service Amount" : "Taxable Amount"}</span>
+        <div className="flex justify-between items-center text-gray-700 py-0.5 px-1.5">
+          <span className="font-medium text-gray-700">
+            {previousBalanceAmount > 0 ? "Taxable Service Amount" : "Taxable Amount"}
+          </span>
           <span className="font-semibold text-gray-900">
             ₹
             {displayedTaxable.toLocaleString("en-IN", {
@@ -74,9 +89,9 @@ export default function QuotationSummaryRightSide({
 
         {isGST && (
           <>
-            <div className="flex justify-between items-center text-gray-600 py-0.5">
-              <span>CGST @9%</span>
-              <span className="font-semibold text-gray-900">
+            <div className="flex justify-between items-center text-indigo-700 py-0.5 px-1.5">
+              <span className="font-medium">CGST @9%</span>
+              <span className="font-semibold text-indigo-900">
                 ₹
                 {displayedCgst.toLocaleString("en-IN", {
                   minimumFractionDigits: displayedCgst % 1 !== 0 ? 2 : 0,
@@ -84,9 +99,9 @@ export default function QuotationSummaryRightSide({
                 })}
               </span>
             </div>
-            <div className="flex justify-between items-center text-gray-600 py-0.5">
-              <span>SGST @9%</span>
-              <span className="font-semibold text-gray-900">
+            <div className="flex justify-between items-center text-indigo-700 py-0.5 px-1.5">
+              <span className="font-medium">SGST @9%</span>
+              <span className="font-semibold text-indigo-900">
                 ₹
                 {displayedSgst.toLocaleString("en-IN", {
                   minimumFractionDigits: displayedSgst % 1 !== 0 ? 2 : 0,
@@ -98,13 +113,21 @@ export default function QuotationSummaryRightSide({
         )}
 
         {previousBalanceAmount > 0 && (
-          <div className="flex justify-between items-center text-blue-700 font-semibold py-0.5">
+          <div className="flex justify-between items-center text-blue-700 font-semibold py-0.5 px-1.5">
             <span>Previous Balance</span>
             <span>+₹{previousBalanceAmount.toLocaleString("en-IN")}</span>
           </div>
         )}
 
-        <div className="flex justify-between items-center font-bold text-gray-800 py-1 border-t border-gray-200">
+        <div
+          style={{
+            backgroundColor: "#EEF2FF",
+            borderColor: "#C7D2FE",
+            printColorAdjust: "exact",
+            WebkitPrintColorAdjust: "exact",
+          }}
+          className="flex justify-between items-center font-bold text-indigo-950 py-1 px-2 rounded border"
+        >
           <span>Subtotal</span>
           <span>₹{Math.round(displayedSubtotal).toLocaleString("en-IN")}</span>
         </div>
@@ -121,19 +144,27 @@ export default function QuotationSummaryRightSide({
             return (
               <div
                 key={idx}
-                className="flex justify-between items-center text-gray-600 py-0.5"
+                className="flex justify-between items-center text-amber-800 py-0.5 px-1.5"
               >
-                <span>{adsCategoryName} Budget</span>
-                <span className="font-semibold text-gray-900">
+                <span className="font-medium">{adsCategoryName} Budget</span>
+                <span className="font-semibold text-amber-950">
                   ₹{amount.toLocaleString("en-IN")}
                 </span>
               </div>
             );
           })}
 
-        <div className="flex justify-between items-center py-1 print:py-0.5 px-2.5 print:px-1.5 bg-gray-50/80 rounded border border-gray-200 mt-1 print:mt-0.5">
-          <span className="text-sm print:text-xs font-bold text-gray-900">Grand Total</span>
-          <span className="text-base print:text-sm font-bold text-green-700">
+        <div
+          style={{
+            backgroundColor: "#ECFDF5",
+            borderColor: "#A7F3D0",
+            printColorAdjust: "exact",
+            WebkitPrintColorAdjust: "exact",
+          }}
+          className="flex justify-between items-center py-1.5 print:py-1 px-2.5 print:px-2 rounded border mt-1 print:mt-0.5"
+        >
+          <span className="text-sm print:text-xs font-extrabold text-emerald-950">Grand Total</span>
+          <span className="text-base print:text-sm font-extrabold text-emerald-700">
             ₹{Math.round(displayedGrandTotal).toLocaleString("en-IN")}
           </span>
         </div>

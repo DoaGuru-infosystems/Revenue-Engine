@@ -279,11 +279,14 @@ exports.getPublicInvoiceData = async (req, res) => {
     if (targetProformaId) {
       try {
         const proformaRows = await queryDb(
-          "SELECT id, proforma_number, pricing_snapshot, ads_snapshot, notes_snapshot, terms_snapshot, discount_snapshot, adjustment_amount, adjustment_snapshot, previous_balance_amount FROM re_proposal_proforma WHERE id = ?",
+          "SELECT id, proforma_number, client_gst_no, pricing_snapshot, ads_snapshot, notes_snapshot, terms_snapshot, discount_snapshot, adjustment_amount, adjustment_snapshot, previous_balance_amount FROM re_proposal_proforma WHERE id = ?",
           [targetProformaId]
         );
         if (proformaRows.length > 0) {
           clientData.proforma_number = proformaRows[0].proforma_number || `PROF-${proformaRows[0].id}`;
+          if (!clientData.client_gst_no && proformaRows[0].client_gst_no) {
+            clientData.client_gst_no = proformaRows[0].client_gst_no;
+          }
           if (!clientData.pricing_snapshot && proformaRows[0].pricing_snapshot) {
             clientData.pricing_snapshot = proformaRows[0].pricing_snapshot;
           }
@@ -313,6 +316,18 @@ exports.getPublicInvoiceData = async (req, res) => {
       }
     } else {
       clientData.previous_balance_amount = Number(clientData.previous_balance_amount || 0);
+    }
+
+    if (!clientData.client_gst_no && clientData.bill_type === "GST" && clientData.client_id) {
+      try {
+        const cRows = await queryDb(
+          "SELECT client_gst_no FROM re_revenue_engine_client_details WHERE id = ? LIMIT 1",
+          [clientData.client_id]
+        );
+        if (cRows.length > 0 && cRows[0].client_gst_no) {
+          clientData.client_gst_no = cRows[0].client_gst_no;
+        }
+      } catch (e) {}
     }
 
     res.status(200).json({

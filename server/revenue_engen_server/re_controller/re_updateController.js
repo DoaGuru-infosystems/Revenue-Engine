@@ -175,7 +175,10 @@ exports.updateCalculatorDataById = async (req, res) => {
 
 exports.updateClientDetails = async (req, res) => {
   const clientId = req.params.id;
-  const { client_name, client_organization, email, phone, address } = req.body;
+  const { client_name, client_organization, email, phone, address, client_gst_no } = req.body;
+  const normalizedGst = client_gst_no !== undefined
+    ? (String(client_gst_no || "").trim().toUpperCase() || null)
+    : undefined;
 
   if (!client_name || !phone) {
     return res.status(400).json({
@@ -188,21 +191,38 @@ exports.updateClientDetails = async (req, res) => {
     const updatedAt = moment().tz("Asia/Kolkata").format("YYYY-MM-DD HH:mm:ss");
 
     // ✅ Step 1: Always update re_revenue_engine_client_details
-    const updateClientQuery = `
-      UPDATE re_revenue_engine_client_details
-      SET client_name = ?, client_organization = ?, email = ?, phone = ?, address = ?, created_at = ?
-      WHERE id = ?
-    `;
+    const updateClientQuery = normalizedGst !== undefined
+      ? `
+        UPDATE re_revenue_engine_client_details
+        SET client_name = ?, client_organization = ?, email = ?, phone = ?, address = ?, client_gst_no = ?, created_at = ?
+        WHERE id = ?
+      `
+      : `
+        UPDATE re_revenue_engine_client_details
+        SET client_name = ?, client_organization = ?, email = ?, phone = ?, address = ?, created_at = ?
+        WHERE id = ?
+      `;
 
-    const values = [
-      client_name,
-      client_organization || null,
-      email || null,
-      phone,
-      address || null,
-      updatedAt,
-      clientId,
-    ];
+    const values = normalizedGst !== undefined
+      ? [
+          client_name,
+          client_organization || null,
+          email || null,
+          phone,
+          address || null,
+          normalizedGst,
+          updatedAt,
+          clientId,
+        ]
+      : [
+          client_name,
+          client_organization || null,
+          email || null,
+          phone,
+          address || null,
+          updatedAt,
+          clientId,
+        ];
 
     db.query(updateClientQuery, values, (err, clientResult) => {
       if (err) {
@@ -248,8 +268,17 @@ exports.updateClientDetails = async (req, res) => {
           SET client_name = ?, client_organization = ?, email = ?, phone = ?, address = ?, created_at = ?
           WHERE client_id = ?
         `;
+        const invoiceValues = [
+          client_name,
+          client_organization || null,
+          email || null,
+          phone,
+          address || null,
+          updatedAt,
+          clientId,
+        ];
 
-        db.query(updateInvoiceQuery, values, (invErr, invoiceResult) => {
+        db.query(updateInvoiceQuery, invoiceValues, (invErr, invoiceResult) => {
           if (invErr) {
             console.error("Error updating invoice:", invErr);
             return res.status(500).json({

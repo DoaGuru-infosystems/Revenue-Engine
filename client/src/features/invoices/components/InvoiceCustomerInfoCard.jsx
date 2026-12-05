@@ -46,8 +46,8 @@ export default function InvoiceCustomerInfoCard({
             : isQuotation
               ? "QUOTATION"
               : isGstActive
-                ? "TAX INVOICE"
-                : "INVOICE"}
+                ? "TAX INVOICE RECEIPT"
+                : "INVOICE RECEIPT"}
         </p>
       </div>
 

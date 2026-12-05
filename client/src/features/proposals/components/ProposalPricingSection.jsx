@@ -13,11 +13,7 @@ import GraphicCalculator from "../../calculator/components/GraphicCalculator";
 import AdsCampaignCalculator from "../../calculator/components/AdsCampaignCalculator";
 import ProposalDiscountModal from "./ProposalDiscountModal";
 import { classifyProformaServices } from "../../../utils/proformaPricing";
-import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
-import {
-  consolidateMasterAddons,
-  hasMasterAddonId,
-} from "../../../utils/additionalServicesConsolidation";
+import { consolidateAddonsFromRows } from "../../../utils/additionalServicesConsolidation";
 
 export default function ProposalPricingSection({
   pricingMode,
@@ -249,61 +245,38 @@ export default function ProposalPricingSection({
                   ) : null}
                 </td>
               </tr>
-
-              {/* Dedicated rows for Additional Services */}
-              {(() => {
-                let rowAddons = [];
-                if (row.additional_services) {
-                  try {
-                    rowAddons = typeof row.additional_services === "string"
-                      ? JSON.parse(row.additional_services)
-                      : row.additional_services;
-                    if (!Array.isArray(rowAddons)) rowAddons = [];
-                  } catch {
-                    rowAddons = [];
-                  }
-                }
-                const visibleAddons = isRowComplimentary
-                  ? rowAddons
-                  : rowAddons.filter((addon) => !hasMasterAddonId(addon));
-                if (visibleAddons.length === 0) return null;
-                const parentName = String(row.service_name || row.service || "-")
-                  .replace(/\s*\((complimentary|complimntory)\)\s*$/i, "")
-                  .trim();
-                return visibleAddons.map((addon, aIdx) => {
-                  const addonAmt = Number(addon.amount || addon.unit_price || 0);
-                  const addonQty = Number(addon.quantity) || Number(row.quantity) || 1;
-                  const addonTotal = addonAmt * addonQty;
-                  const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                  return (
-                    <tr
-                      key={`${row.originalIndex}-addon-${aIdx}`}
-                      className="border-b border-gray-150 dark:border-gray-750 bg-gray-50/70 dark:bg-gray-900/30 hover:bg-gray-100 dark:hover:bg-gray-750/20 transition-colors"
-                    >
-                      <td className="p-3" colSpan={2}>
-                        <p className="font-semibold text-gray-800 dark:text-white">
-                          {addonName} ({parentName})
-                        </p>
-                      </td>
-                      <td className="p-3 text-center text-gray-600 dark:text-gray-300">{addonQty}</td>
-                      <td className="p-3 text-right font-semibold text-amber-600 dark:text-yellow-400">
-                        {isRowComplimentary ? (
-                          <span>
-                            ₹{addonTotal.toLocaleString("en-IN")}{" "}
-                            <span className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold">(Free)</span>
-                          </span>
-                        ) : (
-                          `₹${addonTotal.toLocaleString("en-IN")}`
-                        )}
-                      </td>
-                      <td className="p-3 text-center text-gray-400 dark:text-gray-500">-</td>
-                    </tr>
-                  );
-                });
-              })()}
             </React.Fragment>
           );
         })}
+            {!isAds &&
+              consolidateAddonsFromRows(items).map((addon, aIdx) => (
+                <tr
+                  key={`addon-${addon.key}-${aIdx}`}
+                  className="border-b border-gray-150 dark:border-gray-750 bg-gray-50/70 dark:bg-gray-900/30 hover:bg-gray-100 dark:hover:bg-gray-750/20 transition-colors"
+                >
+                  <td className="p-3" colSpan={2}>
+                    <p className="font-semibold text-gray-800 dark:text-white">
+                      {addon.name}{isComplimentaryTable ? " (Free)" : ""}
+                    </p>
+                  </td>
+                  <td className="p-3 text-center text-gray-600 dark:text-gray-300">
+                    {addon.totalQuantity}
+                  </td>
+                  <td className="p-3 text-right font-semibold text-amber-600 dark:text-yellow-400">
+                    {isComplimentaryTable ? (
+                      <span>
+                        ₹{addon.totalAmount.toLocaleString("en-IN")}{" "}
+                        <span className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                          (Free)
+                        </span>
+                      </span>
+                    ) : (
+                      `₹${addon.totalAmount.toLocaleString("en-IN")}`
+                    )}
+                  </td>
+                  <td className="p-3 text-center text-gray-400 dark:text-gray-500">-</td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>
@@ -427,17 +400,6 @@ export default function ProposalPricingSection({
         ) : (
           <>
             {renderTable("DM Services", dmItems)}
-            <ConsolidatedAdditionalServicesTable
-              consolidatedAddons={consolidateMasterAddons(
-                dmItems.map((row) => ({
-                  serviceName: String(row.service_name || row.service || "Service").trim(),
-                  categoryName: row.category_name || "",
-                  quantity: Number(row.quantity) || 1,
-                  additional_services: row.additional_services,
-                }))
-              )}
-              showPricing={true}
-            />
             {renderTable("Ads Services", adsServices, true)}
             {renderTable("Complimentary Services", complimentaryItems)}
           </>

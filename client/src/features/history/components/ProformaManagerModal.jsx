@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import axios from "axios";
@@ -68,6 +68,7 @@ export default function ProformaManagerModal({ isOpen, onClose, proposal }) {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedProforma, setSelectedProforma] = useState(null);
   const [savingPayment, setSavingPayment] = useState(false);
+  const hasAutoOpenedPaymentRef = useRef(false);
 
   const [paymentForm, setPaymentForm] = useState({
     amount: "",
@@ -87,7 +88,13 @@ export default function ProformaManagerModal({ isOpen, onClose, proposal }) {
   });
 
   useEffect(() => {
-    if (isOpen && proposal) {
+    if (!isOpen) {
+      hasAutoOpenedPaymentRef.current = false;
+      setShowPaymentModal(false);
+      return;
+    }
+    hasAutoOpenedPaymentRef.current = false;
+    if (proposal) {
       fetchClientData();
       fetchProformas();
       fetchPayments();
@@ -165,8 +172,9 @@ export default function ProformaManagerModal({ isOpen, onClose, proposal }) {
 
       setProformas(clientProformas);
 
-      // If user requested to directly record payment on a specific proforma
-      if (proposal?.openRecordPaymentDirectly) {
+      // If user requested to directly record payment on a specific proforma (only auto-open once per modal session)
+      if (proposal?.openRecordPaymentDirectly && !hasAutoOpenedPaymentRef.current) {
+        hasAutoOpenedPaymentRef.current = true;
         const target = clientProformas.find((p) => p.id === proposal.id) || proposal;
         openPaymentModal(target);
       }

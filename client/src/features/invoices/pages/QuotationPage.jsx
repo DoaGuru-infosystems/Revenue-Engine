@@ -6,11 +6,7 @@ import img2 from "../../../assets/Dg 2copy.png";
 // Layer 1/Shared
 import DocumentHeaderBanner from "../../../shared/document/DocumentHeaderBanner";
 import DocumentBankDetails from "../../../shared/document/DocumentBankDetails";
-import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
-import {
-  consolidateMasterAddons,
-  hasMasterAddonId,
-} from "../../../utils/additionalServicesConsolidation";
+import { consolidateAddonsFromRows } from "../../../utils/additionalServicesConsolidation";
 import InvoicePrintWrapper from "../../../shared/invoice/InvoicePrintWrapper";
 import InvoiceDiscountModal from "../../../shared/invoice/InvoiceDiscountModal";
 import InvoiceAdjustmentModal from "../../../shared/invoice/InvoiceAdjustmentModal";
@@ -271,6 +267,7 @@ export default function QuotationPage() {
                       proformaMeta={proformaMeta}
                       txn_id={txn_id}
                       quotationNumber={quotationNumber}
+                      isGST={isGST}
                     />
 
                     {isPlainQuotation && (
@@ -300,61 +297,25 @@ export default function QuotationPage() {
                                   !catName.toLowerCase().includes(editType.toLowerCase());
                                 const categoryDisplay = showEditType ? `${catName} (${editType})` : catName;
 
-                                let addons = [];
-                                if (line.additional_services) {
-                                  try {
-                                    addons = typeof line.additional_services === "string"
-                                      ? JSON.parse(line.additional_services)
-                                      : line.additional_services;
-                                    if (!Array.isArray(addons)) addons = [];
-                                  } catch {
-                                    addons = [];
-                                  }
-                                }
-
                                 return (
-                                  <React.Fragment key={`${line.service_name}-${index}`}>
-                                    <tr className="bg-white">
-                                      <td className="border px-2 py-1 font-medium">{line.service_name}</td>
-                                      <td className="border px-2 py-1">{categoryDisplay}</td>
-                                      <td className="border px-2 py-1 text-right">{line.quantity}</td>
-                                    </tr>
-                                    {addons
-                                      .filter((addon) => !hasMasterAddonId(addon))
-                                      .map((addon, aIdx) => {
-                                      const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                                      const parentName = line.service_name || "Service";
-                                      const addonQty = Number(addon.quantity) || line.quantity || 1;
-                                      return (
-                                        <tr key={`${line.service_name}-${index}-addon-${aIdx}`} className="bg-white">
-                                          <td className="border px-2 py-1 font-medium">{addonName} ({parentName})</td>
-                                          <td className="border px-2 py-1 text-gray-500">—</td>
-                                          <td className="border px-2 py-1 text-right">{addonQty}</td>
-                                        </tr>
-                                      );
-                                    })}
-                                  </React.Fragment>
+                                  <tr key={`${line.service_name}-${index}`} className="bg-white">
+                                    <td className="border px-2 py-1 font-medium">{line.service_name}</td>
+                                    <td className="border px-2 py-1">{categoryDisplay}</td>
+                                    <td className="border px-2 py-1 text-right">{line.quantity}</td>
+                                  </tr>
                                 );
                               })}
+                              {consolidateAddonsFromRows(quotationLines).map((addon, aIdx) => (
+                                <tr key={`paid-addon-${addon.key}-${aIdx}`} className="bg-gray-50">
+                                  <td className="border px-2 py-1 font-medium" colSpan={2}>
+                                    {addon.name}
+                                  </td>
+                                  <td className="border px-2 py-1 text-right">{addon.totalQuantity}</td>
+                                </tr>
+                              ))}
                             </tbody>
                           </table>
                         </section>
-
-                        {/* 1.5 Consolidated Master Additional Services Table */}
-                        <ConsolidatedAdditionalServicesTable
-                          consolidatedAddons={consolidateMasterAddons(
-                            quotationLines.map((line) => ({
-                              serviceName: line.service_name,
-                              categoryName:
-                                line.category_name && line.category_name !== "—"
-                                  ? line.category_name
-                                  : "",
-                              quantity: line.quantity || 1,
-                              additional_services: line.additional_services,
-                            }))
-                          )}
-                          showPricing={false}
-                        />
 
                         {/* 2. Complimentary Services Table (if any) */}
                         {complimentaryData && complimentaryData.length > 0 && (
@@ -380,40 +341,22 @@ export default function QuotationPage() {
                                     !catName.toLowerCase().includes(editType.toLowerCase());
                                   const categoryDisplay = showEditType ? `${catName} (${editType})` : catName;
 
-                                  let addons = [];
-                                  if (comp.additional_services) {
-                                    try {
-                                      addons = typeof comp.additional_services === "string"
-                                        ? JSON.parse(comp.additional_services)
-                                        : comp.additional_services;
-                                      if (!Array.isArray(addons)) addons = [];
-                                    } catch {
-                                      addons = [];
-                                    }
-                                  }
-
                                   return (
-                                    <React.Fragment key={`comp-${index}`}>
-                                      <tr className="bg-white">
-                                        <td className="border px-2 py-1 font-medium">{comp.service_name}</td>
-                                        <td className="border px-2 py-1">{categoryDisplay}</td>
-                                        <td className="border px-2 py-1 text-right">{comp.quantity || 1}</td>
-                                      </tr>
-                                      {addons.map((addon, aIdx) => {
-                                        const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                                        const parentName = comp.service_name || "Service";
-                                        const addonQty = Number(addon.quantity) || comp.quantity || 1;
-                                        return (
-                                          <tr key={`comp-${index}-addon-${aIdx}`} className="bg-white">
-                                            <td className="border px-2 py-1 font-medium">{addonName} ({parentName})</td>
-                                            <td className="border px-2 py-1 text-gray-500">—</td>
-                                            <td className="border px-2 py-1 text-right">{addonQty}</td>
-                                          </tr>
-                                        );
-                                      })}
-                                    </React.Fragment>
+                                    <tr key={`comp-${index}`} className="bg-white">
+                                      <td className="border px-2 py-1 font-medium">{comp.service_name}</td>
+                                      <td className="border px-2 py-1">{categoryDisplay}</td>
+                                      <td className="border px-2 py-1 text-right">{comp.quantity || 1}</td>
+                                    </tr>
                                   );
                                 })}
+                                {consolidateAddonsFromRows(complimentaryData).map((addon, aIdx) => (
+                                  <tr key={`comp-addon-${addon.key}-${aIdx}`} className="bg-gray-50">
+                                    <td className="border px-2 py-1 font-medium" colSpan={2}>
+                                      {addon.name} (Free)
+                                    </td>
+                                    <td className="border px-2 py-1 text-right">{addon.totalQuantity}</td>
+                                  </tr>
+                                ))}
                               </tbody>
                             </table>
                           </section>
@@ -468,7 +411,7 @@ export default function QuotationPage() {
                                 className="flex justify-between gap-3 py-0.5 !text-emerald-600 font-medium"
                               >
                                 <span style={{ color: "#059669" }}>
-                                  Discount{pricing.discountLabel ? ` ${pricing.discountLabel}` : ""}
+                                  Discount
                                 </span>
                                 <span style={{ color: "#059669" }} className="font-semibold">
                                   - {formatInr(pricing.discountAmt)}

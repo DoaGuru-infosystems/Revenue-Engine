@@ -213,6 +213,7 @@ function InstantProforma({ onBack, handleSessionExpired }) {
         email: client.email || "",
         phone: client.phone || "",
         address: client.address || "",
+        client_gst_no: client.client_gst_no || prev.client_gst_no || "",
         dg_employee: client.dg_employee || prev.dg_employee || currentUser?.name || "",
       }));
     },
