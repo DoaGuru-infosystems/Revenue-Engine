@@ -841,6 +841,7 @@ exports.createProforma = async (req, res) => {
       duration_end_date,
       previous_balance_amount,
       assigned_team,
+      client_gst_no,
     } = req.body;
 
     // ── NEW: also read quotation_id ───────────────────────────────────────────
@@ -1148,13 +1149,29 @@ exports.createProforma = async (req, res) => {
     const proformaTxnId = String(Date.now());
     const proformaNumber = await getNextProformaNumber(is_gst);
 
+    let effectiveClientGstNo = client_gst_no ? String(client_gst_no).trim().toUpperCase() : null;
+    if (is_gst && !effectiveClientGstNo && client_id) {
+      try {
+        const cGstRows = await runQuery(
+          `SELECT client_gst_no FROM re_revenue_engine_client_details WHERE id = ? LIMIT 1`,
+          [client_id]
+        );
+        if (cGstRows.length > 0 && cGstRows[0].client_gst_no) {
+          effectiveClientGstNo = String(cGstRows[0].client_gst_no).trim().toUpperCase();
+        }
+      } catch (_) {}
+    }
+    if (!is_gst) {
+      effectiveClientGstNo = null;
+    }
+
     const q = `
       INSERT INTO re_proposal_proforma 
-      (proposal_id, quotation_id, source_type, client_id, txn_id, proforma_number, is_gst, gst_rate, base_amount, gst_amount, total_amount, 
+      (proposal_id, quotation_id, source_type, client_id, txn_id, proforma_number, is_gst, client_gst_no, gst_rate, base_amount, gst_amount, total_amount, 
        service_amount, ad_budget_amount,
        pricing_snapshot, ads_snapshot, notes_snapshot, terms_snapshot, remarks_snapshot, client_instructions_snapshot, created_by,
        duration_start_date, duration_end_date, discount_snapshot, previous_balance_amount, assigned_team)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const result = await runQuery(q, [
       hasProposal ? proposal_id : null,
@@ -1164,6 +1181,7 @@ exports.createProforma = async (req, res) => {
       proformaTxnId,
       proformaNumber,
       is_gst ? 1 : 0,
+      effectiveClientGstNo,
       gst_rate,
       finalBaseAmount,
       finalGstAmount || 0,
@@ -1183,6 +1201,15 @@ exports.createProforma = async (req, res) => {
       prevBal,
       assigned_team || null,
     ]);
+
+    if (is_gst && effectiveClientGstNo && client_id) {
+      try {
+        await runQuery(
+          `UPDATE re_revenue_engine_client_details SET client_gst_no = ? WHERE id = ?`,
+          [effectiveClientGstNo, client_id]
+        );
+      } catch (_) {}
+    }
 
     if (prevBal > 0) {
       try {
@@ -1365,7 +1392,7 @@ exports.getProformasByClient = async (req, res) => {
     const { clientId } = req.params;
     await healOrphanedCarriedForwardProformas(clientId);
     const q = `
-      SELECT p.*, qtn.quotation_number,
+      SELECT p.*, COALESCE(NULLIF(p.client_gst_no, ''), c.client_gst_no) AS client_gst_no, qtn.quotation_number,
              COALESCE((SELECT SUM(amount) FROM re_proposal_payment_records WHERE proforma_id = p.id AND status = 'approved'), 0) AS total_paid_amount,
              COALESCE((SELECT SUM(realized_service_amount) FROM re_proposal_payment_records WHERE proforma_id = p.id AND status = 'approved'), 0) AS total_service_realized,
              COALESCE((SELECT SUM(realized_google_budget) FROM re_proposal_payment_records WHERE proforma_id = p.id AND status = 'approved'), 0) AS realized_google_budget,
@@ -1390,6 +1417,7 @@ exports.getProformasByClient = async (req, res) => {
              ), 0)) AS service_pending,
              (SELECT COUNT(*) FROM re_invoice i WHERE i.proforma_id = p.id) > 0 as has_invoice
       FROM re_proposal_proforma p
+      LEFT JOIN re_revenue_engine_client_details c ON p.client_id = c.id
       LEFT JOIN re_quotation qtn ON qtn.id = p.quotation_id
       WHERE p.client_id = ?
       ORDER BY p.created_at DESC
@@ -1406,7 +1434,7 @@ exports.getAllProformas = async (req, res) => {
   try {
     await healOrphanedCarriedForwardProformas();
     const q = `
-      SELECT p.*, c.client_name, c.client_organization, qtn.quotation_number,
+      SELECT p.*, c.client_name, c.client_organization, COALESCE(NULLIF(p.client_gst_no, ''), c.client_gst_no) AS client_gst_no, qtn.quotation_number,
              COALESCE((SELECT SUM(amount) FROM re_proposal_payment_records WHERE proforma_id = p.id AND status = 'approved'), 0) AS total_paid_amount,
              COALESCE((SELECT SUM(realized_service_amount) FROM re_proposal_payment_records WHERE proforma_id = p.id AND status = 'approved'), 0) AS total_service_realized,
              COALESCE((SELECT SUM(realized_google_budget) FROM re_proposal_payment_records WHERE proforma_id = p.id AND status = 'approved'), 0) AS realized_google_budget,
@@ -2257,7 +2285,7 @@ exports.approvePayment = async (req, res) => {
         payment.payment_mode || "UPI",
         payment.payment_date || null,
         payment.transaction_reference || null,
-        "",
+        bill_type === "GST" ? (proforma.client_gst_no || client.client_gst_no || "") : "",
         "",
         "pending",
         received_amt,
@@ -2754,6 +2782,7 @@ exports.generateInvoiceFromProforma = async (req, res) => {
         email, phone, address, dg_employee,
         duration_start_date, duration_end_date,
         payment_mode, payment_date, payment_reference,
+        client_gst_no,
         current_amt, received_amt,
         pricing_snapshot, notes_snapshot, terms_snapshot,
         adjustment_amount, adjustment_snapshot,
@@ -2767,6 +2796,7 @@ exports.generateInvoiceFromProforma = async (req, res) => {
         ?, ?, ?, ?,
         ?, ?,
         ?, ?, ?,
+        ?,
         ?, ?,
         ?, ?, ?,
         ?, ?,
@@ -2822,6 +2852,7 @@ exports.generateInvoiceFromProforma = async (req, res) => {
       latestPayment.payment_mode || null,
       latestPayment.payment_date || null,
       latestPayment.transaction_reference || null,
+      bill_type === "GST" ? (proforma.client_gst_no || client.client_gst_no || null) : null,
       proforma.total_amount || null,
       received_amt,
       proforma.pricing_snapshot || null,
@@ -3252,7 +3283,8 @@ async function createProposalPdfBuffer(id, snapshotData = null) {
           </tr>
         </thead>
         <tbody>`;
-      const pdfConsolidatedAddonsMap = new Map();
+      const pdfPaidAddonsMap = new Map();
+      const pdfCompAddonsMap = new Map();
       pricing.forEach((item) => {
         const itemTitle =
           item.service ||
@@ -3300,42 +3332,45 @@ async function createProposalPdfBuffer(id, snapshotData = null) {
           <td style="text-align: right;">${priceStr}</td>
         </tr>`;
 
-        const parentSvc = String(item.service_name || item.service || "Service")
-          .replace(/\s*\((complimentary|complimntory)\)\s*$/i, "")
-          .trim();
-        const catLabel = item.category_name && item.category_name !== "N/A" ? String(item.category_name).trim() : "";
-
         itemAddons.forEach((ad) => {
           const adAmt = Number(ad.amount || ad.unit_price || 0);
           const adQty = Number(ad.quantity) || Number(qty) || 1;
           const adTotal = adAmt * adQty;
-          const adName = ad.name || ad.additional_service_name || "Additional Service";
+          const adName = String(ad.name || ad.additional_service_name || "Additional Service").trim();
           const hasMaster = ad.master_id !== null && ad.master_id !== undefined && ad.master_id !== "";
+          const key = hasMaster
+            ? `master:${ad.master_id}`
+            : `name:${adName.toLowerCase()}::${adAmt}`;
+          const targetMap = isComp ? pdfCompAddonsMap : pdfPaidAddonsMap;
 
-          if (!isComp && hasMaster) {
-            const key = String(ad.master_id);
-            if (!pdfConsolidatedAddonsMap.has(key)) {
-              pdfConsolidatedAddonsMap.set(key, {
-                name: adName,
-                unitPrice: adAmt,
-                totalQuantity: 0,
-                totalAmount: 0,
-                attachments: [],
-              });
-            }
-            const grp = pdfConsolidatedAddonsMap.get(key);
-            grp.totalQuantity += adQty;
-            grp.totalAmount += adTotal;
-            grp.attachments.push({ serviceName: parentSvc, categoryName: catLabel });
-            return;
+          if (!targetMap.has(key)) {
+            targetMap.set(key, {
+              name: adName,
+              unitPrice: adAmt,
+              totalQuantity: 0,
+              totalAmount: 0,
+            });
           }
-
-          htmlContent += `<tr>
-            <td>${adName} (${parentSvc})</td>
-            <td style="text-align: center;">${adQty}</td>
-            <td style="text-align: right;">₹ ${adTotal.toLocaleString("en-IN")}</td>
-          </tr>`;
+          const grp = targetMap.get(key);
+          grp.totalQuantity += adQty;
+          grp.totalAmount += adTotal;
         });
+      });
+
+      pdfPaidAddonsMap.forEach((grp) => {
+        htmlContent += `<tr>
+          <td>${grp.name}</td>
+          <td style="text-align: center;">${grp.totalQuantity}</td>
+          <td style="text-align: right;">₹ ${grp.totalAmount.toLocaleString("en-IN")}</td>
+        </tr>`;
+      });
+
+      pdfCompAddonsMap.forEach((grp) => {
+        htmlContent += `<tr>
+          <td>${grp.name} (Free)</td>
+          <td style="text-align: center;">${grp.totalQuantity}</td>
+          <td style="text-align: right;">₹ ${grp.totalAmount.toLocaleString("en-IN")} (Free)</td>
+        </tr>`;
       });
 
       const pricingDiscount = sections.pricing_discount || {};
@@ -3398,37 +3433,6 @@ async function createProposalPdfBuffer(id, snapshotData = null) {
           <td style="text-align: right;">₹ ${finalGrandTotalForPdf.toLocaleString("en-IN")}</td>
         </tr>
         </tbody></table>`;
-
-      if (pdfConsolidatedAddonsMap.size > 0) {
-        htmlContent += `<h3 style="margin-top: 14px;">ADDITIONAL SERVICES</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Additional Service</th>
-              <th>Service (Category)</th>
-              <th style="width: 12%; text-align: center;">Qty</th>
-              <th style="width: 16%; text-align: right;">Price (₹)</th>
-              <th style="width: 18%; text-align: right;">Total (₹)</th>
-            </tr>
-          </thead>
-          <tbody>`;
-        pdfConsolidatedAddonsMap.forEach((grp) => {
-          const span = grp.attachments.length || 1;
-          grp.attachments.forEach((att, attIdx) => {
-            const svcLabel = att.categoryName
-              ? `${att.serviceName} (${att.categoryName})`
-              : att.serviceName;
-            htmlContent += `<tr>
-              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; font-weight: bold;">${grp.name}</td>` : ""}
-              <td>${svcLabel}</td>
-              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; text-align: center;">${grp.totalQuantity}</td>` : ""}
-              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; text-align: right;">₹ ${grp.unitPrice.toLocaleString("en-IN")}</td>` : ""}
-              ${attIdx === 0 ? `<td rowspan="${span}" style="vertical-align: middle; text-align: right;">₹ ${grp.totalAmount.toLocaleString("en-IN")}</td>` : ""}
-            </tr>`;
-          });
-        });
-        htmlContent += `</tbody></table>`;
-      }
     }
 
     // 11. Notes
@@ -3810,7 +3814,7 @@ exports.getProformaSnapshot = async (req, res) => {
   try {
     const { id } = req.params;
     const results = await runQuery(
-      `SELECT pricing_snapshot, ads_snapshot, discount_snapshot, notes_snapshot, is_gst, gst_rate, base_amount, gst_amount, total_amount, adjustment_amount, adjustment_snapshot, previous_balance_amount, is_carried_forward, carried_into_proforma_id FROM re_proposal_proforma WHERE id = ?`,
+      `SELECT p.pricing_snapshot, p.ads_snapshot, p.discount_snapshot, p.notes_snapshot, p.is_gst, COALESCE(NULLIF(p.client_gst_no, ''), c.client_gst_no) AS client_gst_no, p.gst_rate, p.base_amount, p.gst_amount, p.total_amount, p.adjustment_amount, p.adjustment_snapshot, p.previous_balance_amount, p.is_carried_forward, p.carried_into_proforma_id FROM re_proposal_proforma p LEFT JOIN re_revenue_engine_client_details c ON p.client_id = c.id WHERE p.id = ?`,
       [id]
     );
     if (results.length === 0) {
@@ -4297,6 +4301,7 @@ exports.createBalanceProforma = async (req, res) => {
         source_proforma_id,
         client_id,
         is_gst,
+        client_gst_no,
         pricing_snapshot,
         ads_snapshot,
         discount_snapshot,
@@ -4315,7 +4320,7 @@ exports.createBalanceProforma = async (req, res) => {
         adjustment_amount,
         adjustment_snapshot,
         previous_balance_amount
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const result = await runQuery(insertQuery, [
@@ -4324,6 +4329,7 @@ exports.createBalanceProforma = async (req, res) => {
       source.id,
       source.client_id,
       isGstVal,
+      isGstVal ? (source.client_gst_no || null) : null,
       source.pricing_snapshot,
       source.ads_snapshot,
       source.discount_snapshot,
@@ -4381,7 +4387,8 @@ exports.getBalanceProformaById = async (req, res) => {
          c.client_organization,
          c.email,
          c.phone,
-         c.address
+         c.address,
+         COALESCE(NULLIF(bp.client_gst_no, ''), NULLIF(pp.client_gst_no, ''), c.client_gst_no) AS client_gst_no
        FROM re_balance_proforma bp
        LEFT JOIN re_proposal_proforma pp ON bp.source_proforma_id = pp.id
        LEFT JOIN re_revenue_engine_client_details c ON bp.client_id = c.id

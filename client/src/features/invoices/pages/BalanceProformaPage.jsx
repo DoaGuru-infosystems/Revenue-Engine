@@ -165,6 +165,7 @@ export default function BalanceProformaPage() {
                       sourceFromURL={sourceFromURL}
                       proformaMeta={proformaMeta}
                       txn_id={txn_id}
+                      isGST={isGST}
                     />
 
                     {/* Layer 3 — Graphic & Services Table */}

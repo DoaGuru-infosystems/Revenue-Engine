@@ -1,4 +1,5 @@
 import React from "react";
+import { consolidateAddonsFromRows } from "../../../utils/additionalServicesConsolidation";
 
 export default function QuotationComplimentaryTable({
   complimentaryData = [],
@@ -100,46 +101,31 @@ export default function QuotationComplimentaryTable({
                 .replace(/\s*\((complimentary|complimntory)\)\s*$/i, "")
                 .trim() || "-";
 
-            let rowAddons = [];
-            if (edit.additional_services) {
-              try {
-                rowAddons =
-                  typeof edit.additional_services === "string"
-                    ? JSON.parse(edit.additional_services)
-                    : edit.additional_services;
-                if (!Array.isArray(rowAddons)) rowAddons = [];
-              } catch {
-                rowAddons = [];
-              }
-            }
-
             return (
-              <React.Fragment key={`compl-${eidx}`}>
-                <tr className="bg-gray-50 text-gray-900">
-                  <td className="border px-2 py-1 font-medium">{finalService}</td>
-                  <td className="border px-2 py-1">{finalCategory}</td>
-                  <td className="border px-2 py-1 text-right">{qty}</td>
-                  <td className="border px-2 py-1 text-right">₹{base.toLocaleString("en-IN")}</td>
-                  <td className="border px-2 py-1 text-right">₹{totalBase.toLocaleString("en-IN")}</td>
-                </tr>
-                {rowAddons.map((addon, aIdx) => {
-                  const addonAmt = Number(addon.amount || addon.unit_price || addon.price || 0);
-                  const addonQty = Number(addon.quantity) || qty;
-                  const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                  const addonRowTotal = Number(addon.total || addon.total_amount) || (addonAmt * addonQty);
-                  return (
-                    <tr key={`compl-${eidx}-addon-${aIdx}`} className="bg-orange-50/40 text-gray-700">
-                      <td className="border px-2 py-1 font-medium pl-4">+ {addonName}</td>
-                      <td className="border px-2 py-1 text-gray-500 italic">Additional Service ({finalService})</td>
-                      <td className="border px-2 py-1 text-right">{addonQty}</td>
-                      <td className="border px-2 py-1 text-right">₹{addonAmt.toLocaleString("en-IN")}</td>
-                      <td className="border px-2 py-1 text-right">₹{addonRowTotal.toLocaleString("en-IN")}</td>
-                    </tr>
-                  );
-                })}
-              </React.Fragment>
+              <tr key={`compl-${eidx}`} className="bg-gray-50 text-gray-900">
+                <td className="border px-2 py-1 font-medium">{finalService}</td>
+                <td className="border px-2 py-1">{finalCategory}</td>
+                <td className="border px-2 py-1 text-right">{qty}</td>
+                <td className="border px-2 py-1 text-right">₹{base.toLocaleString("en-IN")}</td>
+                <td className="border px-2 py-1 text-right">₹{totalBase.toLocaleString("en-IN")}</td>
+              </tr>
             );
           })}
+
+          {consolidateAddonsFromRows(complimentaryData).map((addon, aIdx) => (
+            <tr key={`comp-addon-${addon.key}-${aIdx}`} className="bg-gray-50 text-gray-900">
+              <td className="border px-2 py-1 font-medium" colSpan={2}>
+                {addon.name} (Free)
+              </td>
+              <td className="border px-2 py-1 text-right">{addon.totalQuantity}</td>
+              <td className="border px-2 py-1 text-right">
+                ₹{addon.unitPrice.toLocaleString("en-IN")}
+              </td>
+              <td className="border px-2 py-1 text-right">
+                ₹{addon.totalAmount.toLocaleString("en-IN")}
+              </td>
+            </tr>
+          ))}
 
           {/* ✅ Thumbnail Creation Total */}
           {(() => {

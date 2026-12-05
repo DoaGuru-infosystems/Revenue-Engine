@@ -225,6 +225,7 @@ export default function InvoicePage({
     clientData,
     isProforma,
     isBalanceProforma,
+    isGST,
     contentId: "invoice-content",
   });
 

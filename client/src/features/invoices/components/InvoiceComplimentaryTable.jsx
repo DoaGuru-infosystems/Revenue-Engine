@@ -1,4 +1,5 @@
 import React from "react";
+import { consolidateAddonsFromRows } from "../../../utils/additionalServicesConsolidation";
 
 export default function InvoiceComplimentaryTable({
   complimentaryData = [],
@@ -82,65 +83,38 @@ export default function InvoiceComplimentaryTable({
             const finalCategory = String(catName).replace(/\s*\((complimentary|complimntory)\)\s*$/i, "").trim();
             const finalService = String(serviceName).replace(/\s*\((complimentary|complimntory)\)\s*$/i, "").trim() || "-";
 
-            let rowAddons = [];
-            if (svc.additional_services) {
-              try {
-                rowAddons =
-                  typeof svc.additional_services === "string"
-                    ? JSON.parse(svc.additional_services)
-                    : svc.additional_services;
-                if (!Array.isArray(rowAddons)) rowAddons = [];
-              } catch {
-                rowAddons = [];
-              }
-            }
-
             return (
-              <React.Fragment key={`comp-${idx}`}>
-                <tr className="bg-white text-gray-900">
-                  <td className="border px-2 py-1 font-medium">
-                    {finalService}
-                  </td>
-                  <td className="border px-2 py-1">
-                    {finalCategory}
-                  </td>
-                  <td className="border px-2 py-1 text-right">{qty}</td>
-                  <td className="border px-2 py-1 text-right">
-                    ₹{formatAmount(price)}
-                  </td>
-                  <td className="border px-2 py-1 text-right">
-                    ₹{formatAmount(price * qty)}
-                  </td>
-                </tr>
-                {rowAddons.map((addon, aIdx) => {
-                  const addonAmt = Number(addon.amount || addon.unit_price || addon.price || 0);
-                  const addonQty = Number(addon.quantity) || qty;
-                  const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                  const addonRowTotal = Number(addon.total || addon.total_amount) || (addonAmt * addonQty);
-                  return (
-                    <tr
-                      key={`comp-${idx}-addon-${aIdx}`}
-                      className="bg-white text-gray-700"
-                    >
-                      <td className="border px-2 py-1 font-medium pl-4">
-                        + {addonName}
-                      </td>
-                      <td className="border px-2 py-1 text-gray-500 italic">
-                        Additional Service ({finalService})
-                      </td>
-                      <td className="border px-2 py-1 text-right">{addonQty}</td>
-                      <td className="border px-2 py-1 text-right">
-                        ₹{formatAmount(addonAmt)}
-                      </td>
-                      <td className="border px-2 py-1 text-right">
-                        ₹{formatAmount(addonRowTotal)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </React.Fragment>
+              <tr key={`comp-${idx}`} className="bg-white text-gray-900">
+                <td className="border px-2 py-1 font-medium">
+                  {finalService}
+                </td>
+                <td className="border px-2 py-1">
+                  {finalCategory}
+                </td>
+                <td className="border px-2 py-1 text-right">{qty}</td>
+                <td className="border px-2 py-1 text-right">
+                  ₹{formatAmount(price)}
+                </td>
+                <td className="border px-2 py-1 text-right">
+                  ₹{formatAmount(price * qty)}
+                </td>
+              </tr>
             );
           })}
+          {consolidateAddonsFromRows(complimentaryData).map((addon, aIdx) => (
+            <tr key={`comp-addon-${addon.key}-${aIdx}`} className="bg-white text-gray-900">
+              <td className="border px-2 py-1 font-medium" colSpan={2}>
+                {addon.name} (Free)
+              </td>
+              <td className="border px-2 py-1 text-right">{addon.totalQuantity}</td>
+              <td className="border px-2 py-1 text-right">
+                ₹{formatAmount(addon.unitPrice)}
+              </td>
+              <td className="border px-2 py-1 text-right">
+                ₹{formatAmount(addon.totalAmount)}
+              </td>
+            </tr>
+          ))}
         </tbody>
         <tfoot>
           <tr className="bg-white">

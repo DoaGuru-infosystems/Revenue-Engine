@@ -2,11 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import API_BASE_URL from "../../../config/apiBaseUrl";
 import { computeQuotationPricing } from "../../invoices/utils/quotationPricing";
-import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
-import {
-  consolidateMasterAddons,
-  hasMasterAddonId,
-} from "../../../utils/additionalServicesConsolidation";
+import { consolidateAddonsFromRows } from "../../../utils/additionalServicesConsolidation";
 
 const money = (value) => {
   const amount = Number(value || 0);
@@ -171,62 +167,27 @@ export default function PublicQuotationPage() {
                         !catName.toLowerCase().includes(editType.toLowerCase());
                       const categoryDisplay = showEditType ? `${catName} (${editType})` : catName;
 
-                      let addons = [];
-                      if (row.additional_services) {
-                        try {
-                          addons = typeof row.additional_services === "string"
-                            ? JSON.parse(row.additional_services)
-                            : row.additional_services;
-                          if (!Array.isArray(addons)) addons = [];
-                        } catch {
-                          addons = [];
-                        }
-                      }
-
                       return (
-                        <React.Fragment key={idx}>
-                          <tr className="border-t border-slate-100">
-                            <td className="py-2 pr-3 font-medium">{row.service_name}</td>
-                            <td className="py-2 pr-3">{categoryDisplay}</td>
-                            <td className="py-2 pr-3 text-right">{row.quantity || 1}</td>
-                          </tr>
-                          {addons
-                            .filter((addon) => !hasMasterAddonId(addon))
-                            .map((addon, aIdx) => {
-                            const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                            const parentName = row.service_name || "Service";
-                            const addonQty = Number(addon.quantity) || row.quantity || 1;
-                            return (
-                              <tr key={`addon-${idx}-${aIdx}`} className="border-t border-slate-100 bg-slate-50/40">
-                                <td className="py-2 pr-3 font-medium">{addonName} ({parentName})</td>
-                                <td className="py-2 pr-3 text-slate-400">—</td>
-                                <td className="py-2 pr-3 text-right">{addonQty}</td>
-                              </tr>
-                            );
-                          })}
-                        </React.Fragment>
+                        <tr key={idx} className="border-t border-slate-100">
+                          <td className="py-2 pr-3 font-medium">{row.service_name}</td>
+                          <td className="py-2 pr-3">{categoryDisplay}</td>
+                          <td className="py-2 pr-3 text-right">{row.quantity || 1}</td>
+                        </tr>
                       );
                     })}
+                    {consolidateAddonsFromRows(displayServices).map((addon, aIdx) => (
+                      <tr key={`paid-addon-${addon.key}-${aIdx}`} className="border-t border-slate-100 bg-slate-50/40">
+                        <td className="py-2 pr-3 font-medium" colSpan={2}>
+                          {addon.name}
+                        </td>
+                        <td className="py-2 pr-3 text-right">{addon.totalQuantity}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
-
-          <ConsolidatedAdditionalServicesTable
-            consolidatedAddons={consolidateMasterAddons(
-              displayServices.map((row) => ({
-                serviceName: row.service_name,
-                categoryName:
-                  row.category_name && row.category_name !== "-"
-                    ? row.category_name
-                    : "",
-                quantity: row.quantity || 1,
-                additional_services: row.additional_services,
-              }))
-            )}
-            showPricing={false}
-          />
 
           {compServices.length > 0 && (
             <div>
@@ -250,40 +211,22 @@ export default function PublicQuotationPage() {
                         !catName.toLowerCase().includes(editType.toLowerCase());
                       const categoryDisplay = showEditType ? `${catName} (${editType})` : catName;
 
-                      let addons = [];
-                      if (row.additional_services) {
-                        try {
-                          addons = typeof row.additional_services === "string"
-                            ? JSON.parse(row.additional_services)
-                            : row.additional_services;
-                          if (!Array.isArray(addons)) addons = [];
-                        } catch {
-                          addons = [];
-                        }
-                      }
-
                       return (
-                        <React.Fragment key={idx}>
-                          <tr className="border-t border-slate-100">
-                            <td className="py-2 pr-3 font-medium">{row.service_name}</td>
-                            <td className="py-2 pr-3">{categoryDisplay}</td>
-                            <td className="py-2 pr-3 text-right">{row.quantity || 1}</td>
-                          </tr>
-                          {addons.map((addon, aIdx) => {
-                            const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                            const parentName = row.service_name || "Service";
-                            const addonQty = Number(addon.quantity) || row.quantity || 1;
-                            return (
-                              <tr key={`comp-addon-${idx}-${aIdx}`} className="border-t border-slate-100 bg-slate-50/40">
-                                <td className="py-2 pr-3 font-medium">{addonName} ({parentName})</td>
-                                <td className="py-2 pr-3 text-slate-400">—</td>
-                                <td className="py-2 pr-3 text-right">{addonQty}</td>
-                              </tr>
-                            );
-                          })}
-                        </React.Fragment>
+                        <tr key={idx} className="border-t border-slate-100">
+                          <td className="py-2 pr-3 font-medium">{row.service_name}</td>
+                          <td className="py-2 pr-3">{categoryDisplay}</td>
+                          <td className="py-2 pr-3 text-right">{row.quantity || 1}</td>
+                        </tr>
                       );
                     })}
+                    {consolidateAddonsFromRows(compServices).map((addon, aIdx) => (
+                      <tr key={`comp-addon-${addon.key}-${aIdx}`} className="border-t border-slate-100 bg-slate-50/40">
+                        <td className="py-2 pr-3 font-medium" colSpan={2}>
+                          {addon.name} (Free)
+                        </td>
+                        <td className="py-2 pr-3 text-right">{addon.totalQuantity}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

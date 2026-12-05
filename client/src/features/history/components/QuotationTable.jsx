@@ -1,10 +1,28 @@
-import React from "react";
+import React, { useState } from "react";
 import moment from "moment";
 import { Search, Calendar, Pencil } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PROPOSAL_STATUS_MAP } from "../../../config/proposalStatuses";
 import QuotationActions from "./QuotationActions";
 import { checkDraftStatus } from "../../calculator/utils/quotationDraftPersistence";
+
+const APPROVED_QUOTATION_STATUSES = new Set([
+  "approved",
+  "client_approved",
+  "proforma_generated",
+  "proforma_sent",
+  "payment_awaited",
+  "payment_received",
+  "partially_paid",
+  "paid",
+  "invoiced",
+]);
+
+const isQuotationApproved = (row) => {
+  const statusKey = String(row?.status || "draft").toLowerCase();
+  if (APPROVED_QUOTATION_STATUSES.has(statusKey)) return true;
+  return Boolean(row?.proforma_id || Number(row?.proforma_count) > 0);
+};
 
 const QuotationTable = ({
   quotations,
@@ -16,7 +34,16 @@ const QuotationTable = ({
 }) => {
   const navigate = useNavigate();
   const basePath = window.location.pathname.includes("/BD/") ? "/BD" : "/admin";
-  const filtered = (quotations || []).filter((q) => {
+  const [approvalFilter, setApprovalFilter] = useState("all"); // "all" | "approved" | "non_approved"
+
+  const allList = quotations || [];
+  const approvedCount = allList.filter(isQuotationApproved).length;
+  const nonApprovedCount = allList.length - approvedCount;
+
+  const filtered = allList.filter((q) => {
+    const approved = isQuotationApproved(q);
+    if (approvalFilter === "approved" && !approved) return false;
+    if (approvalFilter === "non_approved" && approved) return false;
     const searchString = `${q.quotation_number || ""} ${q.id} ${q.client_name || ""} ${q.client_organization || ""}`.toLowerCase();
     return searchString.includes((keyword || "").toLowerCase());
   });
@@ -63,9 +90,45 @@ const QuotationTable = ({
 
   return (
     <div className="bg-slate-50/60 dark:bg-gray-800/40 backdrop-blur-xl border border-gray-200 dark:border-gray-700/50 rounded-xl sm:rounded-2xl shadow-sm flex flex-col min-h-[280px] overflow-visible">
-      <div className="p-3 sm:p-5 border-b border-gray-200 dark:border-gray-700/50 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 rounded-t-xl">
-        <h3 className="font-semibold text-gray-900 dark:text-white text-base sm:text-lg">Quotations</h3>
-        <div className="relative w-full sm:w-64">
+      <div className="p-3 sm:p-5 border-b border-gray-200 dark:border-gray-700/50 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 rounded-t-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <h3 className="font-semibold text-gray-900 dark:text-white text-base sm:text-lg">Quotations</h3>
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-900/70 border border-gray-200 dark:border-gray-700/60 self-start">
+            {[
+              { key: "all", label: "All", count: allList.length, activeCls: "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm" },
+              { key: "approved", label: "Approved", count: approvedCount, activeCls: "bg-emerald-600 text-white shadow-sm" },
+              { key: "non_approved", label: "Non-Approved", count: nonApprovedCount, activeCls: "bg-amber-600 text-white shadow-sm" },
+            ].map((tab) => {
+              const isActive = approvalFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setApprovalFilter(tab.key)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    isActive
+                      ? tab.activeCls
+                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive
+                        ? tab.key === "all"
+                          ? "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
+                          : "bg-white/20 text-white"
+                        : "bg-gray-200/80 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="relative w-full lg:w-64">
           <input
             type="text"
             placeholder="Search quotations..."
@@ -88,7 +151,11 @@ const QuotationTable = ({
 
         {filtered.length === 0 ? (
           <div className="py-16 text-center text-sm text-gray-500 dark:text-gray-400">
-            No quotations yet.
+            {approvalFilter === "approved"
+              ? "No approved quotations found."
+              : approvalFilter === "non_approved"
+                ? "No non-approved quotations found."
+                : "No quotations yet."}
           </div>
         ) : (
           <div className="flex flex-col space-y-2.5">
