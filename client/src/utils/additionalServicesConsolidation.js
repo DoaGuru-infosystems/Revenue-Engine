@@ -1,6 +1,6 @@
 /**
- * Shared utilities for consolidating master-linked Additional Services
- * across Quotation, Proforma, Balance Proforma, Invoice, and Proposal documents.
+ * Shared utilities for consolidating Additional Services across
+ * Quotation, Proforma, Balance Proforma, Invoice, Proposal, and Proposal PDF.
  */
 
 export const parseAddonArray = (raw) => {
@@ -21,12 +21,11 @@ export const hasMasterAddonId = (addon) =>
   Boolean(addon && addon.master_id !== null && addon.master_id !== undefined && addon.master_id !== "");
 
 /**
- * Consolidates master-linked additional services (those with `master_id`)
- * across a list of paid service entries:
+ * Consolidates additional services across a list of service entries:
  *   entry: { serviceName, categoryName, quantity, additional_services }
  *
- * Legacy addons without `master_id` are excluded here so they continue
- * rendering in their original inline rows.
+ * Groups by `master_id` when present, falling back to normalized
+ * `name + unitPrice` for legacy addons without `master_id`.
  */
 export const consolidateMasterAddons = (serviceEntries = []) => {
   const groups = new Map();
@@ -40,17 +39,21 @@ export const consolidateMasterAddons = (serviceEntries = []) => {
     const fallbackQty = Number(entry?.quantity) || 1;
 
     for (const addon of addons) {
-      if (!hasMasterAddonId(addon)) continue;
+      if (!addon) continue;
 
-      const key = String(addon.master_id);
-      const addonName =
-        addon.name || addon.additional_service_name || "Additional Service";
-      const unitPrice = Number(addon.amount || addon.unit_price) || 0;
+      const addonName = String(
+        addon.name || addon.additional_service_name || "Additional Service"
+      ).trim();
+      const unitPrice = Number(addon.amount ?? addon.unit_price ?? addon.price) || 0;
       const addonQty = Number(addon.quantity) || fallbackQty;
+      const key = hasMasterAddonId(addon)
+        ? `master:${addon.master_id}`
+        : `name:${addonName.toLowerCase()}::${unitPrice}`;
 
       if (!groups.has(key)) {
         groups.set(key, {
-          masterId: addon.master_id,
+          key,
+          masterId: addon.master_id ?? null,
           name: addonName,
           unitPrice,
           totalQuantity: 0,
@@ -74,12 +77,28 @@ export const consolidateMasterAddons = (serviceEntries = []) => {
 };
 
 /**
+ * Helper to consolidate addons from flat row objects (Quotation / Proposal rows).
+ */
+export const consolidateAddonsFromRows = (rows = []) =>
+  consolidateMasterAddons(
+    (Array.isArray(rows) ? rows : []).map((row) => ({
+      serviceName: String(row?.service_name || row?.service || "Service").trim(),
+      categoryName:
+        row?.category_name && row.category_name !== "—" && row.category_name !== "-"
+          ? row.category_name
+          : "",
+      quantity: Number(row?.quantity) || 1,
+      additional_services: row?.additional_services,
+    }))
+  );
+
+/**
  * Converts `graphicData` (grouped by service -> editingTypes) into flat
  * entries for `consolidateMasterAddons`.
  */
 export const extractEntriesFromGraphicData = (graphicData = []) => {
   const entries = [];
-  for (const service of graphicData) {
+  for (const service of Array.isArray(graphicData) ? graphicData : []) {
     const editingTypes = Array.isArray(service?.editingTypes)
       ? service.editingTypes
       : [];
@@ -106,4 +125,7 @@ export const extractEntriesFromGraphicData = (graphicData = []) => {
   }
   return entries;
 };
+
+export const consolidateAddonsFromGraphicData = (graphicData = []) =>
+  consolidateMasterAddons(extractEntriesFromGraphicData(graphicData));
 

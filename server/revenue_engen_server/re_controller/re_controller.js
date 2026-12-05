@@ -636,10 +636,12 @@ exports.insertClientDetails = async (req, res) => {
     email,
     phone,
     address,
+    client_gst_no,
     dg_employee,
   } = req.body;
 
   const createdAt = moment().tz("Asia/Kolkata").format("YYYY-MM-DD HH:mm:ss");
+  const normalizedGst = client_gst_no ? String(client_gst_no).trim().toUpperCase() : null;
 
   if (!client_name || !phone || !dg_employee) {
     return res.status(400).json({
@@ -650,13 +652,14 @@ exports.insertClientDetails = async (req, res) => {
 
   try {
     db.query(
-      "INSERT INTO re_revenue_engine_client_details (client_name, client_organization, email, phone, address, dg_employee, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO re_revenue_engine_client_details (client_name, client_organization, email, phone, address, client_gst_no, dg_employee, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [
         client_name,
         client_organization,
         email,
         phone,
         address,
+        normalizedGst,
         dg_employee,
         createdAt,
       ],
@@ -4119,13 +4122,15 @@ exports.saveDirectProforma = async (req, res) => {
       }
     }
 
+    const normalizedGst = is_gst && client_gst_no ? String(client_gst_no).trim().toUpperCase() : null;
+
     const query = `
       INSERT INTO re_proposal_proforma (
-        client_id, txn_id, proforma_number, is_gst, gst_rate, base_amount, gst_amount, total_amount, 
+        client_id, txn_id, proforma_number, is_gst, client_gst_no, gst_rate, base_amount, gst_amount, total_amount, 
         service_amount, ad_budget_amount,
         created_at, pricing_snapshot, ads_snapshot, discount_snapshot, notes_snapshot, terms_snapshot,
         source_type, duration_start_date, duration_end_date, client_instructions_snapshot, previous_balance_amount
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?)
     `;
 
     const values = [
@@ -4133,6 +4138,7 @@ exports.saveDirectProforma = async (req, res) => {
       proformaTxnId,
       proformaNumber,
       is_gst ? 1 : 0,
+      normalizedGst,
       gst_rate || 0,
       finalBase,
       finalGst || 0,
@@ -4155,6 +4161,14 @@ exports.saveDirectProforma = async (req, res) => {
       if (err) {
         console.error("Insert Error:", err);
         return res.status(500).json({ status: "Failure", message: "DB error" });
+      }
+
+      if (normalizedGst && effectiveClientId) {
+        db.query(
+          "UPDATE re_revenue_engine_client_details SET client_gst_no = ? WHERE id = ?",
+          [normalizedGst, effectiveClientId],
+          () => {}
+        );
       }
 
       if (prevBal > 0) {

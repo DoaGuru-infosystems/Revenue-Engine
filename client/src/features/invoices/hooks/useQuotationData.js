@@ -267,6 +267,8 @@ export function useQuotationData({
             realized_meta_budget: Number(proforma.realized_meta_budget || 0),
             realized_service_amount: Number(proforma.total_service_realized || 0),
             received_amount: Number(proforma.total_paid_amount || 0),
+            is_gst: proforma.is_gst,
+            client_gst_no: proforma.client_gst_no || "",
           });
 
           let clientSnap = null;
@@ -305,6 +307,7 @@ export function useQuotationData({
                     c.client_organization ||
                     p.client_organization;
                   p.email = clientSnap?.email || c.email || p.email;
+                  p.client_gst_no = proforma.client_gst_no || clientSnap?.client_gst_no || c.client_gst_no || p.client_gst_no || "";
                 }
               } catch (e) {
                 console.error("Error fetching live client data for proforma fallback", e);
@@ -327,6 +330,7 @@ export function useQuotationData({
                 email: clientSnap?.email || c.email || "",
                 phone: clientSnap?.phone || c.phone || "",
                 address: clientSnap?.address || c.address || "",
+                client_gst_no: proforma.client_gst_no || clientSnap?.client_gst_no || c.client_gst_no || "",
               };
             } catch (e) {
               if (clientSnap) {
@@ -351,6 +355,7 @@ export function useQuotationData({
               email: clientSnap?.email || p.email,
               phone: clientSnap?.phone || p.phone,
               address: clientSnap?.address || p.address,
+              client_gst_no: proforma.client_gst_no || clientSnap?.client_gst_no || p.client_gst_no || "",
               bill_type: proforma.is_gst ? "GST" : "NON_GST",
               document_type: "proforma",
               created_at: proforma.created_at,
@@ -591,6 +596,8 @@ export function useQuotationData({
           realized_meta_budget: Number(bp.realized_meta_budget || 0),
           realized_ad_budget: Number(bp.realized_ad_budget || 0),
           realized_service_amount: Number(bp.realized_service_amount || 0),
+          is_gst: isGstVal ? 1 : 0,
+          client_gst_no: bp.client_gst_no || "",
         });
 
         setShowGoogleAd(Boolean(bp.show_google_ad));
@@ -602,6 +609,7 @@ export function useQuotationData({
           email: bp.email || "",
           phone: bp.phone || "",
           address: bp.address || "",
+          client_gst_no: bp.client_gst_no || "",
           bill_type: isGstVal ? "GST" : "NON_GST",
           document_type: "balance-proforma",
           created_at: bp.created_at,

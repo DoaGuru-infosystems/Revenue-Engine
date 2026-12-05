@@ -9,7 +9,14 @@ export default function QuotationCustomerInfoCard({
   proformaMeta = null,
   txn_id = null,
   quotationNumber = "",
+  isGST = false,
 }) {
+  const isGstActive =
+    Boolean(isGST) ||
+    clientData?.bill_type === "GST" ||
+    Number(proformaMeta?.is_gst) === 1;
+  const effectiveClientGst =
+    clientData?.client_gst_no || proformaMeta?.client_gst_no || "";
   return (
     <>
       {isBalanceProforma && (
@@ -47,6 +54,13 @@ export default function QuotationCustomerInfoCard({
           <p className="break-words">
             <strong>Email:</strong> {clientData?.email || "N/A"}
           </p>
+          {(docTypeFromURL === "proforma" || isBalanceProforma) &&
+            isGstActive &&
+            effectiveClientGst && (
+              <p className="break-words">
+                <strong>GST No:</strong> {effectiveClientGst}
+              </p>
+            )}
         </div>
 
         <div className="text-end text-xs print:text-[11px] print:leading-tight">

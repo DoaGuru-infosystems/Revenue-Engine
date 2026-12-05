@@ -234,7 +234,7 @@ const GenerateProformaModal = ({
           duration_end_date: "",
           assigned_team: "",
           payment_mode: "",
-          client_gst_no: "",
+          client_gst_no: clientData?.client_gst_no || "",
           client_pan_no: "",
           bill_type: "NON_GST",
         });
@@ -405,6 +405,7 @@ const GenerateProformaModal = ({
           duration_end_date: formData.duration_end_date,
           assigned_team: formData.assigned_team || null,
           previous_balance_amount: prevBalToApply,
+          client_gst_no: isGST ? (formData.client_gst_no || clientData?.client_gst_no || "") : "",
         };
         const res = await axios.post(`${baseURL}/auth/api/re_calculator/proforma`, payload, {
           headers: { Authorization: `Bearer ${token}` },
@@ -515,6 +516,7 @@ const GenerateProformaModal = ({
           duration_end_date: formData.duration_end_date,
           assigned_team: formData.assigned_team || null,
           previous_balance_amount: prevBalToApply,
+          client_gst_no: isGST ? (formData.client_gst_no || clientData?.client_gst_no || "") : "",
         };
         const res = await axios.post(`${baseURL}/auth/api/re_calculator/proforma`, payload, {
           headers: { Authorization: `Bearer ${token}` }

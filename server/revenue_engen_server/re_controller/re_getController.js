@@ -2324,13 +2324,16 @@ exports.getInvoiceClientDetailsById = async (req, res) => {
 
     const invoice = results[0];
 
-    if (!invoice.email) {
+    if (!invoice.email || !invoice.client_gst_no) {
       try {
-        const clientDetails = await query("SELECT email, address, phone FROM re_revenue_engine_client_details WHERE id = ?", [invoice.client_id]);
+        const clientDetails = await query("SELECT email, address, phone, client_gst_no FROM re_revenue_engine_client_details WHERE id = ?", [invoice.client_id]);
         if (clientDetails.length > 0) {
-          if (clientDetails[0].email) invoice.email = clientDetails[0].email;
+          if (!invoice.email && clientDetails[0].email) invoice.email = clientDetails[0].email;
           if (!invoice.phone && clientDetails[0].phone) invoice.phone = clientDetails[0].phone;
           if (!invoice.address && clientDetails[0].address) invoice.address = clientDetails[0].address;
+          if (!invoice.client_gst_no && invoice.bill_type === "GST" && clientDetails[0].client_gst_no) {
+            invoice.client_gst_no = clientDetails[0].client_gst_no;
+          }
         }
       } catch (e) {
         console.error("Error populating client details for invoice:", e);
@@ -2355,11 +2358,14 @@ exports.getInvoiceClientDetailsById = async (req, res) => {
     if (targetProformaId) {
       try {
         const pf = await query(
-          "SELECT id, proforma_number, duration_start_date, duration_end_date FROM re_proposal_proforma WHERE id = ?",
+          "SELECT id, proforma_number, client_gst_no, duration_start_date, duration_end_date FROM re_proposal_proforma WHERE id = ?",
           [targetProformaId]
         );
         if (pf.length > 0) {
           invoice.proforma_number = pf[0].proforma_number || `PROF-${pf[0].id}`;
+          if (!invoice.client_gst_no && invoice.bill_type === "GST" && pf[0].client_gst_no) {
+            invoice.client_gst_no = pf[0].client_gst_no;
+          }
           if (!invoice.duration_start_date && pf[0].duration_start_date) {
             invoice.duration_start_date = pf[0].duration_start_date;
           }

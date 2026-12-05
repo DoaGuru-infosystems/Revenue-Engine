@@ -98,13 +98,15 @@ export default function InvoiceDiscountSection({
               {selecteddiscount && discountAmount > 0 && (
                 <tr
                   style={{
-                    color: "#dc2626",
-                    background: "white",
+                    color: "#BE123C",
+                    background: "#FFF1F2",
                     fontWeight: 700,
+                    printColorAdjust: "exact",
+                    WebkitPrintColorAdjust: "exact",
                   }}
                 >
                   <td className="border px-2 print:px-1.5 py-1 print:py-0.5 text-right" colSpan={4}>
-                    Discount {selecteddiscount?.discount_type === "percent" || selecteddiscount?.type === "Percentage" ? `(${selecteddiscount.discount_per || selecteddiscount.value}%)` : selecteddiscount?.discount_amt ? `(₹${formatAmountNoDecimals(selecteddiscount.discount_amt || selecteddiscount.value)})` : ""}
+                    Discount
                   </td>
                   <td className="border px-2 print:px-1.5 py-1 print:py-0.5 text-right w-[15%]">
                     -₹{formatAmountNoDecimals(discountAmount)}

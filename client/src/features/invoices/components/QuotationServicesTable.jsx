@@ -1,10 +1,5 @@
 import React from "react";
-import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
-import {
-  consolidateMasterAddons,
-  extractEntriesFromGraphicData,
-  hasMasterAddonId,
-} from "../../../utils/additionalServicesConsolidation";
+import { consolidateAddonsFromGraphicData } from "../../../utils/additionalServicesConsolidation";
 
 export default function QuotationServicesTable({
   graphicData = [],
@@ -141,44 +136,6 @@ export default function QuotationServicesTable({
                   );
                 })}
 
-                {/* Separate new rows for legacy Additional Services (without master_id) */}
-                {visibleEditingTypes.flatMap((edit, eidx) => {
-                  const qty = Number(edit.quantity) || 1;
-                  const addons = Array.isArray(edit.additional_services)
-                    ? edit.additional_services
-                    : [];
-                  return addons
-                    .filter((addon) => !hasMasterAddonId(addon))
-                    .map((addon, aIdx) => {
-                    const addonAmt =
-                      Number(addon.amount || addon.unit_price) || 0;
-                    const addonQty = Number(addon.quantity) || qty;
-                    const addonTotal = addonAmt * addonQty;
-                    const addonName =
-                      addon.name ||
-                      addon.additional_service_name ||
-                      "Additional Service";
-                    return (
-                      <tr
-                        key={`graphic-${idx}-${eidx}-addon-${aIdx}`}
-                        className="bg-white"
-                      >
-                        <td className="border px-2 py-1" colSpan={2}>
-                          {addonName} ({parentServiceTitle})
-                        </td>
-                        <td className="border px-2 py-1 text-right">
-                          {addonQty}
-                        </td>
-                        <td className="border px-2 py-1 text-right">
-                          ₹{addonAmt.toLocaleString("en-IN")}
-                        </td>
-                        <td className="border px-2 py-1 text-right">
-                          ₹{addonTotal.toLocaleString("en-IN")}
-                        </td>
-                      </tr>
-                    );
-                  });
-                })}
               </React.Fragment>
             );
           })}
@@ -266,6 +223,22 @@ export default function QuotationServicesTable({
             );
           })()}
 
+          {/* ================= CONSOLIDATED ADDITIONAL SERVICES ================= */}
+          {consolidateAddonsFromGraphicData(graphicData).map((addon, aIdx) => (
+            <tr key={`paid-addon-${addon.key}-${aIdx}`} className="bg-gray-50">
+              <td className="border px-2 py-1" colSpan={2}>
+                {addon.name}
+              </td>
+              <td className="border px-2 py-1 text-right">{addon.totalQuantity}</td>
+              <td className="border px-2 py-1 text-right">
+                ₹{addon.unitPrice.toLocaleString("en-IN")}
+              </td>
+              <td className="border px-2 py-1 text-right">
+                ₹{addon.totalAmount.toLocaleString("en-IN")}
+              </td>
+            </tr>
+          ))}
+
           {/* ================= DM SERVICE TOTAL ================= */}
           {(() => {
             const thumbTotal = graphicData
@@ -321,16 +294,6 @@ export default function QuotationServicesTable({
           })()}
         </tbody>
       </table>
-
-      <div className="mt-3">
-        <ConsolidatedAdditionalServicesTable
-          consolidatedAddons={consolidateMasterAddons(
-            extractEntriesFromGraphicData(graphicData)
-          )}
-          showPricing={true}
-          headerClassName="bg-orange-100 text-gray-900"
-        />
-      </div>
     </section>
   );
 }

@@ -4,22 +4,30 @@ export function useInvoicePrint({
   clientData = {},
   isProforma = false,
   isBalanceProforma = false,
+  isGST = false,
   contentId = "invoice-content",
 }) {
   const clientOrganization = clientData?.client_organization;
   const clientName = clientData?.client_name;
+  const isGstActive =
+    Boolean(isGST) ||
+    clientData?.is_gst === 1 ||
+    clientData?.is_gst === "1" ||
+    clientData?.bill_type === "GST";
 
   const handlePrintPage = useCallback(() => {
     const docName = isBalanceProforma
       ? "Balance Proforma Invoice"
       : isProforma
       ? "Proforma Invoice"
-      : "Invoice";
+      : isGstActive
+      ? "Tax Invoice Receipt"
+      : "Invoice Receipt";
     document.title = clientOrganization
       ? `${clientOrganization} ${docName}`
       : `${clientName || "Client"} ${docName}`;
     window.print();
-  }, [isBalanceProforma, isProforma, clientOrganization, clientName]);
+  }, [isBalanceProforma, isProforma, isGstActive, clientOrganization, clientName]);
 
   const handleDownload = useCallback(async () => {
     try {
@@ -137,9 +145,16 @@ export function useInvoicePrint({
     `;
 
       // 4. Filename selection
+      const suffix = isBalanceProforma
+        ? "Balance_Proforma_Invoice"
+        : isProforma
+        ? "Proforma_Invoice"
+        : isGstActive
+        ? "Tax_Invoice_Receipt"
+        : "Invoice_Receipt";
       const dynamicFileName = clientOrganization
-        ? `${clientOrganization.replace(/\s+/g, "_")}_Invoice`
-        : `${(clientName || "Client").replace(/\s+/g, "_")}_Invoice`;
+        ? `${clientOrganization.replace(/\s+/g, "_")}_${suffix}`
+        : `${(clientName || "Client").replace(/\s+/g, "_")}_${suffix}`;
 
       // Assign dynamic filename to window title so default PDF save name matches
       const originalTitle = document.title;

@@ -2,11 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import img3 from "../../../assets/DOAGuru IT Solution.png";
 import { usePublicProposal } from "../hooks/usePublicProposal";
 import { useForceLight } from "../../../context/ThemeContext";
-import ConsolidatedAdditionalServicesTable from "../../../shared/document/ConsolidatedAdditionalServicesTable";
-import {
-  consolidateMasterAddons,
-  hasMasterAddonId,
-} from "../../../utils/additionalServicesConsolidation";
+import { consolidateAddonsFromRows } from "../../../utils/additionalServicesConsolidation";
 
 /** Horizontal table scroller with always-visible scrollbar + slide hint */
 function ScrollableTable({ children, className = "" }) {
@@ -725,56 +721,59 @@ export default function PublicProposalPage() {
                           : recordedTotal;
 
                         return (
-                          <React.Fragment key={idx}>
-                            <tr className="hover:bg-slate-50/50 transition-colors">
-                              <td className="px-4 sm:px-6 py-3 sm:py-4 font-medium text-slate-800">{item.service}</td>
-                              <td className="px-4 sm:px-6 py-3 sm:py-4 text-center text-slate-700">
-                                {itemQty}
-                              </td>
-                              <td className="px-4 sm:px-6 py-3 sm:py-4 text-right font-medium">
-                                {isComp ? (
-                                  <span className="text-slate-800">
-                                    ₹ {compAmt.toLocaleString("en-IN")}{" "}
-                                    <span className="text-emerald-600 font-semibold text-xs">(Free)</span>
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-700">
-                                    ₹ {Number(rowBaseTotal).toLocaleString("en-IN")}
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                            {(isComp
-                              ? itemAddons
-                              : itemAddons.filter((addon) => !hasMasterAddonId(addon))
-                            ).map((addon, aIdx) => {
-                              const addonAmt = Number(addon.amount || addon.unit_price || 0);
-                              const addonQty = Number(addon.quantity) || itemQty;
-                              const addonTotal = addonAmt * addonQty;
-                              const addonName = addon.name || addon.additional_service_name || "Additional Service";
-                              const parentName = item.service_name || item.service || "Service";
-                              return (
-                                <tr key={`addon-${idx}-${aIdx}`} className="bg-slate-50/40 hover:bg-slate-50/80 transition-colors">
-                                  <td className="px-4 sm:px-6 py-2.5 sm:py-3 font-medium text-slate-700">
-                                    {addonName} ({parentName})
-                                  </td>
-                                  <td className="px-4 sm:px-6 py-2.5 sm:py-3 text-center text-slate-600">{addonQty}</td>
-                                  <td className="px-4 sm:px-6 py-2.5 sm:py-3 text-right font-medium text-slate-700">
-                                    {isComp ? (
-                                      <span>
-                                        ₹ {addonTotal.toLocaleString("en-IN")}{" "}
-                                        <span className="text-emerald-600 font-semibold text-xs">(Free)</span>
-                                      </span>
-                                    ) : (
-                                      `₹ ${addonTotal.toLocaleString("en-IN")}`
-                                    )}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </React.Fragment>
+                          <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-4 sm:px-6 py-3 sm:py-4 font-medium text-slate-800">{item.service}</td>
+                            <td className="px-4 sm:px-6 py-3 sm:py-4 text-center text-slate-700">
+                              {itemQty}
+                            </td>
+                            <td className="px-4 sm:px-6 py-3 sm:py-4 text-right font-medium">
+                              {isComp ? (
+                                <span className="text-slate-800">
+                                  ₹ {compAmt.toLocaleString("en-IN")}{" "}
+                                  <span className="text-emerald-600 font-semibold text-xs">(Free)</span>
+                                </span>
+                              ) : (
+                                <span className="text-slate-700">
+                                  ₹ {Number(rowBaseTotal).toLocaleString("en-IN")}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
                         );
                       })}
+                      {consolidateAddonsFromRows(
+                        pricing.filter((item) => !isItemComplimentary(item))
+                      ).map((addon, aIdx) => (
+                        <tr key={`paid-addon-${addon.key}-${aIdx}`} className="bg-slate-50/40 hover:bg-slate-50/80 transition-colors">
+                          <td className="px-4 sm:px-6 py-2.5 sm:py-3 font-medium text-slate-700">
+                            {addon.name}
+                          </td>
+                          <td className="px-4 sm:px-6 py-2.5 sm:py-3 text-center text-slate-600">
+                            {addon.totalQuantity}
+                          </td>
+                          <td className="px-4 sm:px-6 py-2.5 sm:py-3 text-right font-medium text-slate-700">
+                            ₹ {addon.totalAmount.toLocaleString("en-IN")}
+                          </td>
+                        </tr>
+                      ))}
+                      {consolidateAddonsFromRows(
+                        pricing.filter((item) => isItemComplimentary(item))
+                      ).map((addon, aIdx) => (
+                        <tr key={`comp-addon-${addon.key}-${aIdx}`} className="bg-slate-50/40 hover:bg-slate-50/80 transition-colors">
+                          <td className="px-4 sm:px-6 py-2.5 sm:py-3 font-medium text-slate-700">
+                            {addon.name} (Free)
+                          </td>
+                          <td className="px-4 sm:px-6 py-2.5 sm:py-3 text-center text-slate-600">
+                            {addon.totalQuantity}
+                          </td>
+                          <td className="px-4 sm:px-6 py-2.5 sm:py-3 text-right font-medium text-slate-700">
+                            <span>
+                              ₹ {addon.totalAmount.toLocaleString("en-IN")}{" "}
+                              <span className="text-emerald-600 font-semibold text-xs">(Free)</span>
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                     <tfoot className="border-t border-slate-200">
                       <tr className="bg-slate-50/50">
@@ -819,21 +818,6 @@ export default function PublicProposalPage() {
                     </tfoot>
                   </table>
                 </ScrollableTable>
-                <div className="mt-4">
-                  <ConsolidatedAdditionalServicesTable
-                    consolidatedAddons={consolidateMasterAddons(
-                      pricing
-                        .filter((item) => !isItemComplimentary(item))
-                        .map((item) => ({
-                          serviceName: String(item.service_name || item.service || "Service").trim(),
-                          categoryName: item.category_name || "",
-                          quantity: Number(item.quantity) || 1,
-                          additional_services: item.additional_services,
-                        }))
-                    )}
-                    showPricing={true}
-                  />
-                </div>
               </div>
             )}
 
